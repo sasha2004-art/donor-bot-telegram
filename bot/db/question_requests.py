@@ -1,8 +1,10 @@
 import datetime
+
 from sqlalchemy import select, update
-from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.asyncio import AsyncSession
-from .models import Question, User
+from sqlalchemy.orm import joinedload
+
+from .models import Question
 
 
 async def create_question(session: AsyncSession, user_id: int, question_text: str):
@@ -24,9 +26,7 @@ async def get_unanswered_questions(session: AsyncSession) -> list[Question]:
     return result.scalars().all()
 
 
-async def answer_question(
-    session: AsyncSession, question_id: int, answer_text: str, admin_id: int
-):
+async def answer_question(session: AsyncSession, question_id: int, answer_text: str, admin_id: int):
     """Сохраняет ответ на вопрос и обновляет его статус."""
     stmt = (
         update(Question)

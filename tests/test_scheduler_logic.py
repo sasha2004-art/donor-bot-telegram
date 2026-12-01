@@ -1,16 +1,17 @@
-import pytest
 import datetime
 from unittest.mock import AsyncMock, Mock
+
+import pytest
 from aiogram import Bot
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.utils.scheduler import send_reminders_for_interval, send_post_donation_feedback
-from bot.db.models import User, Event, EventRegistration, Donation
-from bot.states.states import FeedbackSurvey
-from bot.utils.text_messages import Text
+from bot.db.models import Donation, Event, EventRegistration, User
 from bot.keyboards import inline
+from bot.states.states import FeedbackSurvey
+from bot.utils.scheduler import send_post_donation_feedback, send_reminders_for_interval
+from bot.utils.text_messages import Text
 
 pytestmark = pytest.mark.asyncio
 
@@ -183,9 +184,7 @@ async def test_send_post_donation_feedback(session: AsyncSession, session_pool, 
         # points_awarded=1,
         feedback_requested=True,
     )
-    session.add_all(
-        [donation_to_notify, donation_to_ignore_old, donation_to_ignore_duplicate]
-    )
+    session.add_all([donation_to_notify, donation_to_ignore_old, donation_to_ignore_duplicate])
     await session.commit()
 
     # 2. Выполнение

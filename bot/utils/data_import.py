@@ -1,10 +1,11 @@
-import openpyxl
-from sqlalchemy.ext.asyncio import AsyncSession
-from bot.db.models import User, Donation
-from bot.db import user_requests
 import datetime
-import pandas as pd
 import re
+
+import pandas as pd
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db import user_requests
+from bot.db.models import Donation
 
 
 def format_full_name(full_name: str) -> str:
@@ -18,9 +19,7 @@ def format_full_name(full_name: str) -> str:
     return " ".join(word.capitalize() for word in full_name.split())
 
 
-async def import_data_from_file(
-    session: AsyncSession, file_bytes: bytes
-) -> tuple[int, int]:
+async def import_data_from_file(session: AsyncSession, file_bytes: bytes) -> tuple[int, int]:
     """
     Imports data from an .xlsx file with the old format into the database.
     Returns a tuple of (created_count, updated_count).
@@ -55,8 +54,7 @@ async def import_data_from_file(
         study_group = row.get("study_group")
         university = (
             "НИЯУ МИФИ"
-            if "сотрудник" in str(study_group).lower()
-            or (study_group and study_group != "-")
+            if "сотрудник" in str(study_group).lower() or (study_group and study_group != "-")
             else "Внешний донор"
         )
         faculty = "Сотрудник" if "сотрудник" in str(study_group).lower() else None
@@ -66,9 +64,7 @@ async def import_data_from_file(
             "university": university,
             "faculty": faculty,
             "study_group": (
-                study_group
-                if university == "НИЯУ МИФИ" and faculty != "Сотрудник"
-                else None
+                study_group if university == "НИЯУ МИФИ" and faculty != "Сотрудник" else None
             ),
             "role": "student",
         }
@@ -88,9 +84,9 @@ async def import_data_from_file(
 
         donations_gavrilov = row.get("donations_gavrilov", 0)
         donations_fmba = row.get("donations_fmba", 0)
-        total_donations = (
-            donations_gavrilov if pd.notna(donations_gavrilov) else 0
-        ) + (donations_fmba if pd.notna(donations_fmba) else 0)
+        total_donations = (donations_gavrilov if pd.notna(donations_gavrilov) else 0) + (
+            donations_fmba if pd.notna(donations_fmba) else 0
+        )
 
         if total_donations > 0:
             for _ in range(int(total_donations)):

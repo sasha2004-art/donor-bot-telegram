@@ -1,1 +1,12 @@
-bandit
+-r requirements.txt
+
+# --- Тесты ---
+pytest==8.2.2
+pytest-asyncio==0.23.7
+pytest-mock==3.14.0
+aiosqlite==0.20.0
+faker==25.8.0
+
+# --- Качество кода ---
+ruff==0.5.0
+bandit==1.7.9

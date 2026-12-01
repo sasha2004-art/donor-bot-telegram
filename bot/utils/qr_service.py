@@ -1,10 +1,11 @@
-import io
 import hashlib
-import qrcode
+import io
 import json
 import logging
+
+import qrcode
 from PIL import Image
-from pyzbar.pyzbar import decode, ZBarSymbol
+from pyzbar.pyzbar import ZBarSymbol, decode
 
 from bot.config_reader import config
 
@@ -38,7 +39,7 @@ def verify_secure_payload(payload: str) -> dict | None:
         else:
             # logger.error("[VERIFY] Hashes DO NOT MATCH. Verification failed.")
             return None
-    except (ValueError, IndexError, json.JSONDecodeError) as e:
+    except (ValueError, IndexError, json.JSONDecodeError):
         # logger.error(f"[VERIFY] An exception occurred during verification: {e}")
         return None
 
@@ -66,6 +67,6 @@ async def read_qr(photo_bytes: bytes) -> dict | None:
         # logger.info(f"--- Verifying QR with payload: '{payload}' ---")
         verified_data = verify_secure_payload(payload)
         return verified_data
-    except Exception as e:
+    except Exception:
         # logger.error(f"An exception occurred in read_qr: {e}", exc_info=True)
         return None

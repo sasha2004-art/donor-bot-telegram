@@ -1,10 +1,11 @@
-import pytest
 from unittest.mock import AsyncMock, Mock
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-from bot.states.states import EventCreation
-from bot.handlers.admin import event_management as event_handlers
+
 from bot.handlers import common as common_handlers
+from bot.handlers.admin import event_management as event_handlers
+from bot.states.states import EventCreation
 from bot.utils.text_messages import Text
 
 pytestmark = pytest.mark.asyncio
@@ -28,7 +29,7 @@ class MockCallbackQuery:
         self.data = data
         self.from_user = Mock(id=from_user_id)
         self.message = message or MockMessage(from_user_id=from_user_id)
-        setattr(self.message, "edit_text", AsyncMock())
+        self.message.edit_text = AsyncMock()
         self.answer = AsyncMock()
 
 
@@ -63,9 +64,7 @@ async def test_event_creation_fsm_invalid_date(session: AsyncSession):
     Ожидаемый результат: Бот должен ответить ошибкой формата, состояние FSM не меняется.
     """
     state = MockFSMContext()
-    await state.set_state(
-        EventCreation.awaiting_datetime
-    )  # Устанавливаем FSM в нужное состояние
+    await state.set_state(EventCreation.awaiting_datetime)  # Устанавливаем FSM в нужное состояние
 
     message = MockMessage(text="завтра")
 
@@ -114,7 +113,7 @@ async def test_fsm_cancel_command(session: AsyncSession):
     message = MockMessage(text="/cancel")
     message.answer = AsyncMock()
     # common_handlers.send_or_edit_main_menu ожидает, что у message будет message
-    setattr(message, "message", message)
+    message.message = message
 
     # Мокаем функцию отправки главного меню, чтобы изолировать тест
     common_handlers.send_or_edit_main_menu = AsyncMock()

@@ -1,23 +1,24 @@
-import pytest
 import datetime
-from sqlalchemy.ext.asyncio import AsyncSession
+
+import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db import (
-    user_requests,
     admin_requests,
     event_requests,
-    merch_requests,
     info_requests,
+    merch_requests,
+    user_requests,
 )
 from bot.db.models import (
-    User,
+    Donation,
     Event,
     EventRegistration,
-    MedicalWaiver,
-    Donation,
-    UserBlock,
     InfoText,
+    MedicalWaiver,
+    User,
+    UserBlock,
 )
 
 # Маркируем все тесты в этом файле для pytest-asyncio
@@ -192,18 +193,14 @@ async def test_check_registration_eligibility(session: AsyncSession):
 
     # 2. Выполнение и Проверка
     # Сценарий 1: Успешная регистрация
-    is_eligible, reason = await event_requests.check_registration_eligibility(
-        session, user, event
-    )
+    is_eligible, reason = await event_requests.check_registration_eligibility(session, user, event)
     assert is_eligible is True
     assert "пройдены" in reason
 
     # Сценарий 2: Регистрация закрыта
     event.registration_is_open = False
     await session.commit()
-    is_eligible, reason = await event_requests.check_registration_eligibility(
-        session, user, event
-    )
+    is_eligible, reason = await event_requests.check_registration_eligibility(session, user, event)
     assert is_eligible is False
     assert "закрыта" in reason
     event.registration_is_open = True
@@ -213,9 +210,7 @@ async def test_check_registration_eligibility(session: AsyncSession):
     reg = EventRegistration(user_id=user.id, event_id=event.id)
     session.add(reg)
     await session.commit()
-    is_eligible, reason = await event_requests.check_registration_eligibility(
-        session, user, event
-    )
+    is_eligible, reason = await event_requests.check_registration_eligibility(session, user, event)
     assert is_eligible is False
     assert "уже зарегистрированы" in reason
     await session.delete(reg)
@@ -231,9 +226,7 @@ async def test_check_registration_eligibility(session: AsyncSession):
     )
     session.add(waiver)
     await session.commit()
-    is_eligible, reason = await event_requests.check_registration_eligibility(
-        session, user, event
-    )
+    is_eligible, reason = await event_requests.check_registration_eligibility(session, user, event)
     assert is_eligible is False
     assert "действует отвод" in reason
 
@@ -288,9 +281,7 @@ async def test_block_and_unblock_user(session: AsyncSession):
     await session.commit()
 
     # 2. Блокируем пользователя
-    await admin_requests.block_user(
-        session, target_user.id, admin.id, "Test block reason"
-    )
+    await admin_requests.block_user(session, target_user.id, admin.id, "Test block reason")
 
     # 3. Проверяем
     blocked_user = await session.get(User, target_user.id)
@@ -405,9 +396,7 @@ async def test_user_can_delete_own_waiver_but_not_system(session: AsyncSession):
     Тестирует, что пользователь может удалить свой медотвод, но не системный.
     """
     # 1. Подготовка
-    user = User(
-        phone_number="+1", telegram_id=1, full_name="Waiver User", university="TestUni"
-    )
+    user = User(phone_number="+1", telegram_id=1, full_name="Waiver User", university="TestUni")
     session.add(user)
     await session.commit()
 
@@ -434,9 +423,7 @@ async def test_user_can_delete_own_waiver_but_not_system(session: AsyncSession):
 
     # 2. Выполнение и проверка
     # Пытаемся удалить свой
-    can_delete_own = await user_requests.delete_user_waiver(
-        session, waiver_by_user.id, user.id
-    )
+    can_delete_own = await user_requests.delete_user_waiver(session, waiver_by_user.id, user.id)
     assert can_delete_own is True
 
     # Пытаемся удалить системный
@@ -578,16 +565,12 @@ async def test_get_users_for_event_notification(
     await session.commit()
 
     # 2. Выполнение
-    users_to_notify = await user_requests.get_users_for_event_notification(
-        session, event
-    )
+    users_to_notify = await user_requests.get_users_for_event_notification(session, event)
     user_ids_to_notify = {u.id for u in users_to_notify}
 
     # 3. Проверка
     if expected_in_list:
-        assert (
-            user.id in user_ids_to_notify
-        ), f"User {user.id} should be in the list but was NOT"
+        assert user.id in user_ids_to_notify, f"User {user.id} should be in the list but was NOT"
     else:
         assert (
             user.id not in user_ids_to_notify
@@ -599,12 +582,8 @@ async def test_admin_create_manual_waiver(session: AsyncSession):
     Тестирует создание медотвода администратором.
     """
     # 1. Подготовка
-    admin = User(
-        phone_number="+1", telegram_id=101, full_name="Admin", university="TestUni"
-    )
-    user = User(
-        phone_number="+2", telegram_id=102, full_name="User", university="TestUni"
-    )
+    admin = User(phone_number="+1", telegram_id=101, full_name="Admin", university="TestUni")
+    user = User(phone_number="+2", telegram_id=102, full_name="User", university="TestUni")
     session.add_all([admin, user])
     await session.commit()
 

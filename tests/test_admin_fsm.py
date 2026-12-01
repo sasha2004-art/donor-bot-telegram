@@ -1,37 +1,36 @@
-import pytest
 import datetime
 from unittest.mock import AsyncMock, Mock
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+import pytest
 from aiogram import Bot
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db.models import (
+    Donation,
+    Event,
+    EventRegistration,
+    InfoText,
+    MedicalWaiver,
+    User,
+    UserBlock,
+)
+from bot.handlers.admin import event_management as event_handlers
+from bot.handlers.admin import info_management as info_handlers
+from bot.handlers.admin import mailing as mailing_handlers
 
 # from bot.handlers.admin import merch_management as merch_handlers
 from bot.handlers.admin import user_management as user_handlers
-from bot.handlers.admin import event_management as event_handlers
-from bot.handlers.admin import mailing as mailing_handlers
 from bot.states.states import (
-    BlockUser,
-    ManualWaiver,
-    EventEditing,
-    UserSearch,
-    Mailing,
     AdminAddUser,
+    BlockUser,
     EditInfoSection,
+    EventEditing,
+    Mailing,
+    ManualWaiver,
     PostEventProcessing,
+    UserSearch,
 )
-
-from bot.db.models import (
-    User,
-    UserBlock,
-    MedicalWaiver,
-    Event,
-    InfoText,
-    Donation,
-    EventRegistration,
-)
-from bot.handlers.admin import info_management as info_handlers
-
 
 pytestmark = pytest.mark.asyncio
 
@@ -122,9 +121,7 @@ async def test_block_user_fsm_full_path(session: AsyncSession, mocker):
     )
     await user_handlers.block_user_from_card(callback_start, state)
     assert await state.get_state() == BlockUser.awaiting_reason
-    msg_reason = MockMessage(
-        text="Нарушение правил", from_user_id=main_admin.telegram_id
-    )
+    msg_reason = MockMessage(text="Нарушение правил", from_user_id=main_admin.telegram_id)
     await user_handlers.process_block_reason(msg_reason, state, session, mock_bot)
     assert await state.get_state() is None
     await session.refresh(target_user)
@@ -135,9 +132,7 @@ async def test_block_user_fsm_full_path(session: AsyncSession, mocker):
 async def test_manual_waiver_fsm_full_path(session: AsyncSession, mocker):
     mock_bot = Mock(spec=Bot)
     mock_bot.send_message = AsyncMock()
-    admin = User(
-        phone_number="+1", telegram_id=1001, full_name="Admin", university="Test"
-    )
+    admin = User(phone_number="+1", telegram_id=1001, full_name="Admin", university="Test")
     target_user = User(
         phone_number="+2", telegram_id=2002, full_name="Target User", university="Test"
     )
@@ -152,9 +147,7 @@ async def test_manual_waiver_fsm_full_path(session: AsyncSession, mocker):
     msg_date = MockMessage(text="01.01.2099", from_user_id=admin.telegram_id)
     await user_handlers.set_waiver_date(msg_date, state)
     assert await state.get_state() == ManualWaiver.awaiting_reason
-    msg_reason = MockMessage(
-        text="Медицинские показания", from_user_id=admin.telegram_id
-    )
+    msg_reason = MockMessage(text="Медицинские показания", from_user_id=admin.telegram_id)
     await user_handlers.set_waiver_reason(msg_reason, state, session, mock_bot)
     assert await state.get_state() is None
     waiver_record = (await session.execute(select(MedicalWaiver))).scalar_one_or_none()
@@ -198,14 +191,10 @@ async def test_event_editing_fsm_full_path(session: AsyncSession, mocker):
     session.add(event)
     await session.commit()
     state = MockFSMContext()
-    callback_start = MockCallbackQuery(
-        data=f"admin_edit_event_{event.id}", from_user_id=admin_id
-    )
+    callback_start = MockCallbackQuery(data=f"admin_edit_event_{event.id}", from_user_id=admin_id)
     await event_handlers.start_event_editing(callback_start, state, session)
     assert await state.get_state() == EventEditing.choosing_field
-    callback_choose_field = MockCallbackQuery(
-        data="edit_field_name", from_user_id=admin_id
-    )
+    callback_choose_field = MockCallbackQuery(data="edit_field_name", from_user_id=admin_id)
     await event_handlers.choose_field_to_edit(callback_choose_field, state, session)
     assert await state.get_state() == EventEditing.awaiting_new_value
     message = MockMessage(text="Новое Шикарное Название", from_user_id=admin_id)
@@ -213,15 +202,11 @@ async def test_event_editing_fsm_full_path(session: AsyncSession, mocker):
     assert await state.get_state() is None
     await session.refresh(event)
     assert event.name == "Новое Шикарное Название"
-    message.answer.assert_called_once_with(
-        "✅ Поле успешно обновлено!", reply_markup=mocker.ANY
-    )
+    message.answer.assert_called_once_with("✅ Поле успешно обновлено!", reply_markup=mocker.ANY)
 
 
 async def test_mailing_fsm_full_path(session: AsyncSession, mocker):
-    mock_do_mailing = mocker.patch(
-        "bot.handlers.admin.mailing.do_mailing", new_callable=AsyncMock
-    )
+    mock_do_mailing = mocker.patch("bot.handlers.admin.mailing.do_mailing", new_callable=AsyncMock)
     admin = User(
         id=1001,
         phone_number="+1",
@@ -266,9 +251,7 @@ async def test_mailing_fsm_full_path(session: AsyncSession, mocker):
         data="mail_filter_university_НИЯУ МИФИ", from_user_id=admin.id
     )
     await mailing_handlers.set_audience_filter(cb_set_filter, state)
-    cb_finish_audience = MockCallbackQuery(
-        data="mail_audience_finish", from_user_id=admin.id
-    )
+    cb_finish_audience = MockCallbackQuery(data="mail_audience_finish", from_user_id=admin.id)
     await mailing_handlers.finish_audience_selection(cb_finish_audience, state, session)
     assert await state.get_state() == Mailing.awaiting_confirmation
     cb_finish_audience.message.answer.assert_called_once()
@@ -288,9 +271,7 @@ async def test_admin_add_user_fsm_full_path(session: AsyncSession):
     admin_user_id = 1001
     state = MockFSMContext()
 
-    callback_start = MockCallbackQuery(
-        data="admin_add_user_start", from_user_id=admin_user_id
-    )
+    callback_start = MockCallbackQuery(data="admin_add_user_start", from_user_id=admin_user_id)
     await user_handlers.add_user_start(callback_start, state)
     assert await state.get_state() == AdminAddUser.awaiting_phone
     callback_start.message.edit_text.assert_called_once()
@@ -298,19 +279,13 @@ async def test_admin_add_user_fsm_full_path(session: AsyncSession):
     await user_handlers.add_user_phone(MockMessage(text="+79876543210"), state, session)
     assert await state.get_state() == AdminAddUser.awaiting_full_name
 
-    await user_handlers.add_user_full_name(
-        MockMessage(text="Мануалов Мануал Мануалович"), state
-    )
+    await user_handlers.add_user_full_name(MockMessage(text="Мануалов Мануал Мануалович"), state)
     assert await state.get_state() == AdminAddUser.awaiting_category
 
-    await user_handlers.add_user_category(
-        MockCallbackQuery(data="category_student"), state
-    )
+    await user_handlers.add_user_category(MockCallbackQuery(data="category_student"), state)
     assert await state.get_state() == AdminAddUser.awaiting_university
 
-    await user_handlers.add_user_university(
-        MockCallbackQuery(data="university_mifi"), state
-    )
+    await user_handlers.add_user_university(MockCallbackQuery(data="university_mifi"), state)
     assert await state.get_state() == AdminAddUser.awaiting_study_group
 
     # await user_handlers.add_user_faculty(MockCallbackQuery(data="faculty_ИИКС"), state)
@@ -351,15 +326,11 @@ async def test_edit_info_section_fsm(session: AsyncSession):
 
     state = MockFSMContext()
 
-    callback_start = MockCallbackQuery(
-        data="admin_edit_info", from_user_id=admin_user_id
-    )
+    callback_start = MockCallbackQuery(data="admin_edit_info", from_user_id=admin_user_id)
     await info_handlers.start_info_editing(callback_start, state, session)
     assert await state.get_state() == EditInfoSection.choosing_section
 
-    callback_choose = MockCallbackQuery(
-        data="edit_info_prepare", from_user_id=admin_user_id
-    )
+    callback_choose = MockCallbackQuery(data="edit_info_prepare", from_user_id=admin_user_id)
     await info_handlers.choose_section_to_edit(callback_choose, state, session)
     assert await state.get_state() == EditInfoSection.awaiting_new_text
 
@@ -382,9 +353,7 @@ async def test_post_event_processing_fsm(session: AsyncSession, mocker):
     - Сохранение результатов в БД
     """
     # 1. ПОДГОТОВКА ДАННЫХ
-    admin = User(
-        phone_number="+0", telegram_id=1000, full_name="Admin", university="Test"
-    )
+    admin = User(phone_number="+0", telegram_id=1000, full_name="Admin", university="Test")
     user1 = User(
         phone_number="+1",
         telegram_id=1001,

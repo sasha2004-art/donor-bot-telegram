@@ -1,44 +1,41 @@
 import asyncio
 import datetime
-import random
 import logging
-from faker import Faker
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy import select, func
 
 # Загружаем переменные окружения, чтобы получить доступ к БД
 import os
+import random
+
 from dotenv import load_dotenv
+from faker import Faker
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 load_dotenv()
 
 # Импортируем модели и конфигурацию из вашего проекта
 try:
+    from bot.config_reader import config
     from bot.db.models import (
         Base,
-        User,
+        BloodCenter,
+        Donation,
         Event,
         EventRegistration,
-        Donation,
         MedicalWaiver,
         Survey,
-        BloodCenter,
+        User,
     )
-    from bot.config_reader import config
 except ImportError as e:
     print(f"Ошибка импорта: {e}")
-    print(
-        "Убедитесь, что скрипт 'collector_faker.py' находится в корневой папке вашего проекта."
-    )
+    print("Убедитесь, что скрипт 'collector_faker.py' находится в корневой папке вашего проекта.")
     exit()
 
-# ПЕРЕОПРЕДЕЛЯЕМ ХОСТ БД СПЕЦИАЛЬНО ДЛЯ ЭТОГО СКРИПТА
-config.db_host = "localhost"
+# Хост БД берётся из .env (DB_HOST): "localhost" при запуске на хосте,
+# "db" — при запуске внутри docker compose.
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # --- Константы для генерации данных ---
@@ -58,9 +55,7 @@ faker = Faker("ru_RU")
 
 # --- Настройка соединения с БД (аналогично вашему engine.py) ---
 engine = create_async_engine(url=config.database_url, echo=False)
-async_session_maker = async_sessionmaker(
-    engine, class_=AsyncSession, expire_on_commit=False
-)
+async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 # --- Вспомогательные данные ---
 UNIVERSITIES = ["НИЯУ МИФИ"] * 8 + ["Другой ВУЗ"] * 2
@@ -90,9 +85,7 @@ async def create_new_users(session: AsyncSession) -> list[User]:
     for i in range(NEW_USER_COUNT):
         gender = random.choice(GENDERS)
         university = random.choice(UNIVERSITIES)
-        faculty = (
-            random.choice(FACULTIES_MIFI) if university == "НИЯУ МИФИ" else "Не указан"
-        )
+        faculty = random.choice(FACULTIES_MIFI) if university == "НИЯУ МИФИ" else "Не указан"
 
         user = User(
             phone_number=f"+79{random.randint(100, 999):03d}{user_count_base + i:07d}",
@@ -171,34 +164,26 @@ async def create_history_for_new_users(
         "churn": new_users[:CHURN_DONOR_COUNT],
         "lapsed": new_users[CHURN_DONOR_COUNT : CHURN_DONOR_COUNT + LAPSED_DONOR_COUNT],
         "dkm_candidates": new_users[
-            CHURN_DONOR_COUNT
-            + LAPSED_DONOR_COUNT : -(ACTIVE_DONOR_COUNT + SURVEY_DROPOFF_COUNT)
+            CHURN_DONOR_COUNT + LAPSED_DONOR_COUNT : -(ACTIVE_DONOR_COUNT + SURVEY_DROPOFF_COUNT)
         ],
-        "active": new_users[
-            -(ACTIVE_DONOR_COUNT + SURVEY_DROPOFF_COUNT) : -SURVEY_DROPOFF_COUNT
-        ],
+        "active": new_users[-(ACTIVE_DONOR_COUNT + SURVEY_DROPOFF_COUNT) : -SURVEY_DROPOFF_COUNT],
         "survey_dropoff": new_users[-SURVEY_DROPOFF_COUNT:],
     }
 
     donations_to_add, waivers_to_add, surveys_to_add = [], [], []
-    user_updates = {}
 
     def create_donation_entry(user, event, donation_date):
-        points = 0 # event.points_per_donation
         donations_to_add.append(
             Donation(
                 user_id=user.id,
                 event_id=event.id,
                 donation_date=donation_date,
                 donation_type=event.donation_type,
-                points_awarded=points,
             )
         )
 
         days_waiver = (
-            (90 if user.gender == "female" else 60)
-            if event.donation_type == "whole_blood"
-            else 14
+            (90 if user.gender == "female" else 60) if event.donation_type == "whole_blood" else 14
         )
         end_date = donation_date + datetime.timedelta(days=days_waiver)
         waivers_to_add.append(
@@ -216,18 +201,14 @@ async def create_history_for_new_users(
     logger.info(f"Обработка {len(segments['churn'])} доноров-однодневок...")
     for user in segments["churn"]:
         event = random.choice(past_events)
-        donation_date = datetime.date.today() - datetime.timedelta(
-            days=random.randint(185, 300)
-        )
+        donation_date = datetime.date.today() - datetime.timedelta(days=random.randint(185, 300))
         create_donation_entry(user, event, donation_date)
 
     # 2. "Угасающие": 2+ донации, последняя > 9 месяцев назад
     logger.info(f"Обработка {len(segments['lapsed'])} угасающих доноров...")
     for user in segments["lapsed"]:
         num_donations = random.randint(2, 4)
-        last_date = datetime.date.today() - datetime.timedelta(
-            days=random.randint(275, 400)
-        )
+        last_date = datetime.date.today() - datetime.timedelta(days=random.randint(275, 400))
         for i in range(num_donations):
             create_donation_entry(
                 user,
@@ -242,8 +223,7 @@ async def create_history_for_new_users(
             create_donation_entry(
                 user,
                 random.choice(past_events),
-                datetime.date.today()
-                - datetime.timedelta(days=random.randint(30, 365)),
+                datetime.date.today() - datetime.timedelta(days=random.randint(30, 365)),
             )
 
     # 4. "Активные": 1+ донаций, последняя < 3 месяцев назад
@@ -253,24 +233,20 @@ async def create_history_for_new_users(
             create_donation_entry(
                 user,
                 random.choice(past_events),
-                datetime.date.today()
-                - datetime.timedelta(days=random.randint(15, 90) * (i + 1)),
+                datetime.date.today() - datetime.timedelta(days=random.randint(15, 90) * (i + 1)),
             )
         if random.random() < 0.3:
             user.is_dkm_donor = True
 
     # 5. "Потерянные после опросника": Прошли опрос, но не записались
-    logger.info(
-        f"Обработка {len(segments['survey_dropoff'])} 'потерянных' пользователей..."
-    )
+    logger.info(f"Обработка {len(segments['survey_dropoff'])} 'потерянных' пользователей...")
     for user in segments["survey_dropoff"]:
         surveys_to_add.append(
             Survey(
                 user_id=user.id,
                 passed=True,
                 verdict_text="Противопоказаний не выявлено.",
-                created_at=datetime.datetime.now()
-                - datetime.timedelta(days=random.randint(1, 20)),
+                created_at=datetime.datetime.now() - datetime.timedelta(days=random.randint(1, 20)),
             )
         )
 
@@ -290,7 +266,6 @@ async def main():
     """Главная функция для запуска всех этапов генерации данных."""
     logger.info("Запуск скрипта для добавления фейковых данных...")
     async with async_session_maker() as session:
-
         logger.info("Проверка существующих данных...")
 
         existing_centers_res = await session.execute(select(BloodCenter))

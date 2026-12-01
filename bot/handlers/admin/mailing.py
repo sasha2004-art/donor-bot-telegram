@@ -1,15 +1,17 @@
-import logging
 import asyncio
-from aiogram import Router, F, types, Bot
-from aiogram.fsm.context import FSMContext
-from sqlalchemy.ext.asyncio import AsyncSession
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+import logging
 
+from aiogram import Bot, F, Router, types
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.fsm.context import FSMContext
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db import admin_requests, user_requests
 from bot.db.engine import async_session_maker
-from bot.db import user_requests, admin_requests
 from bot.filters.role import RoleFilter
-from bot.states.states import Mailing
 from bot.keyboards import inline
+from bot.states.states import Mailing
 from bot.utils.text_messages import Text
 
 router = Router(name="admin_mailing")
@@ -25,9 +27,7 @@ async def show_audience_choice_menu(message: types.Message, state: FSMContext):
     if current_filters:
         text_parts.append("\n<b>Выбранные фильтры:</b>")
         for key, value in current_filters.items():
-            text_parts.append(
-                f"  - {key.replace('_', ' ').capitalize()}: <code>{value}</code>"
-            )
+            text_parts.append(f"  - {key.replace('_', ' ').capitalize()}: <code>{value}</code>")
 
     prompt_text = "\n".join(text_parts)
 
@@ -88,9 +88,7 @@ async def skip_media_step(callback: types.CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
-@router.callback_query(
-    Mailing.awaiting_audience_choice, F.data.startswith("mail_audience_type_")
-)
+@router.callback_query(Mailing.awaiting_audience_choice, F.data.startswith("mail_audience_type_"))
 async def choose_audience_filter_type(
     callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
 ):
@@ -108,21 +106,15 @@ async def choose_audience_filter_type(
         prompt_text = "Выберите факультет для фильтрации:"
 
     if not items:
-        await callback.answer(
-            "Нет доступных значений для этого фильтра.", show_alert=True
-        )
+        await callback.answer("Нет доступных значений для этого фильтра.", show_alert=True)
         return
 
-    keyboard = inline.get_dynamic_mailing_filter_keyboard(
-        items, filter_type, "mail_audience_back"
-    )
+    keyboard = inline.get_dynamic_mailing_filter_keyboard(items, filter_type, "mail_audience_back")
     await callback.message.edit_text(prompt_text, reply_markup=keyboard)
     await callback.answer()
 
 
-@router.callback_query(
-    Mailing.awaiting_audience_choice, F.data.startswith("mail_filter_")
-)
+@router.callback_query(Mailing.awaiting_audience_choice, F.data.startswith("mail_filter_"))
 async def set_audience_filter(callback: types.CallbackQuery, state: FSMContext):
     """Шаг 3.2: Админ выбрал конкретное значение. Добавляем фильтр и возвращаемся в меню."""
     parts = callback.data.split("_")
@@ -140,18 +132,14 @@ async def set_audience_filter(callback: types.CallbackQuery, state: FSMContext):
 
 
 @router.callback_query(Mailing.awaiting_audience_choice, F.data == "mail_audience_back")
-async def back_to_audience_choice_menu(
-    callback: types.CallbackQuery, state: FSMContext
-):
+async def back_to_audience_choice_menu(callback: types.CallbackQuery, state: FSMContext):
     """Возврат к основному меню выбора аудитории из меню выбора значения."""
     await callback.message.delete()
     await show_audience_choice_menu(callback.message, state)
     await callback.answer()
 
 
-@router.callback_query(
-    Mailing.awaiting_audience_choice, F.data == "mail_audience_reset"
-)
+@router.callback_query(Mailing.awaiting_audience_choice, F.data == "mail_audience_reset")
 async def reset_audience_filters(callback: types.CallbackQuery, state: FSMContext):
     """Сбрасывает все выбранные фильтры."""
     await state.update_data(filters={})
@@ -160,9 +148,7 @@ async def reset_audience_filters(callback: types.CallbackQuery, state: FSMContex
     await callback.answer("Все фильтры сброшены.", show_alert=True)
 
 
-@router.callback_query(
-    Mailing.awaiting_audience_choice, F.data == "mail_to_event_participants"
-)
+@router.callback_query(Mailing.awaiting_audience_choice, F.data == "mail_to_event_participants")
 async def choose_event_for_mailing(
     callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
 ):
@@ -182,9 +168,7 @@ async def choose_event_for_mailing(
                 callback_data=f"mail_event_{event.id}",
             )
         )
-    builder.row(
-        types.InlineKeyboardButton(text="↩️ Назад", callback_data="mail_audience_back")
-    )
+    builder.row(types.InlineKeyboardButton(text="↩️ Назад", callback_data="mail_audience_back"))
 
     await callback.message.edit_text(
         "Выберите мероприятие, участникам которого нужно отправить рассылку:",
@@ -209,9 +193,7 @@ async def set_event_for_mailing(callback: types.CallbackQuery, state: FSMContext
     await callback.answer("Фильтр по мероприятию добавлен!", show_alert=True)
 
 
-@router.callback_query(
-    Mailing.awaiting_audience_choice, F.data == "mail_audience_finish"
-)
+@router.callback_query(Mailing.awaiting_audience_choice, F.data == "mail_audience_finish")
 async def finish_audience_selection(
     callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
 ):
@@ -235,9 +217,7 @@ async def finish_audience_selection(
     photo_id = data.get("photo_id")
     video_id = data.get("video_id")
 
-    preview_text = Text.MAILING_PREVIEW_HEADER.format(
-        audience=audience_text, count=recipient_count
-    )
+    preview_text = Text.MAILING_PREVIEW_HEADER.format(audience=audience_text, count=recipient_count)
     if photo_id:
         preview_text += Text.MAILING_PREVIEW_WITH_PHOTO
     if video_id:
@@ -259,9 +239,7 @@ async def finish_audience_selection(
 
 
 @router.callback_query(Mailing.awaiting_confirmation, F.data == "confirm_mailing")
-async def confirm_and_start_mailing(
-    callback: types.CallbackQuery, state: FSMContext, bot: Bot
-):
+async def confirm_and_start_mailing(callback: types.CallbackQuery, state: FSMContext, bot: Bot):
     """Запускает рассылку в фоновом режиме."""
     data = await state.get_data()
     await state.clear()
@@ -301,9 +279,7 @@ async def _send_broadcast_safe(
         )
     except TelegramBadRequest as e:
         if "chat not found" in str(e):
-            logger.warning(
-                f"Failed to send broadcast to user {user_id}. Chat not found."
-            )
+            logger.warning(f"Failed to send broadcast to user {user_id}. Chat not found.")
         else:
             logger.error(f"Failed to send broadcast to user {user_id}. Error: {e}")
     except Exception as e:
@@ -331,9 +307,7 @@ async def do_mailing(
             logger.info(f"Found {total_users} users for mailing.")
 
             tasks = [
-                _send_broadcast_safe(
-                    bot, user.telegram_id, message_text, photo_id, video_id
-                )
+                _send_broadcast_safe(bot, user.telegram_id, message_text, photo_id, video_id)
                 for user in users
             ]
 
@@ -342,9 +316,7 @@ async def do_mailing(
             success_count = sum(1 for r in results if r)
             fail_count = total_users - success_count
 
-            logger.info(
-                f"Mailing finished. Sent: {success_count}, Failed: {fail_count}."
-            )
+            logger.info(f"Mailing finished. Sent: {success_count}, Failed: {fail_count}.")
 
         except Exception as e:
             logger.error(f"Critical error during mailing: {e}", exc_info=True)

@@ -1,12 +1,12 @@
 # tests/test_middlewares.py
 
-import pytest
 from unittest.mock import AsyncMock, Mock
 
-from sqlalchemy.ext.asyncio import AsyncSession
+import pytest
 
 # Импортируем Message, чтобы использовать его как спецификацию для Mock
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import CallbackQuery, Message
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import User
 from bot.middlewares.block import BlockUserMiddleware
@@ -54,9 +54,7 @@ async def active_user(session: AsyncSession) -> User:
 # --- Тесты Middleware (ИСПРАВЛЕННАЯ ВЕРСИЯ) ---
 
 
-async def test_block_middleware_for_blocked_user(
-    session: AsyncSession, blocked_user: User
-):
+async def test_block_middleware_for_blocked_user(session: AsyncSession, blocked_user: User):
     """
     Тест: Middleware должна остановить обработку для заблокированного пользователя.
     """
@@ -78,9 +76,7 @@ async def test_block_middleware_for_blocked_user(
     assert "заблокированы" in event.answer.call_args.args[0]
 
 
-async def test_block_middleware_for_active_user(
-    session: AsyncSession, active_user: User
-):
+async def test_block_middleware_for_active_user(session: AsyncSession, active_user: User):
     """
     Тест: Middleware должна пропустить обработку для активного пользователя.
     """

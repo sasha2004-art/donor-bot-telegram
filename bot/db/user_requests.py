@@ -1,11 +1,11 @@
 import datetime
-from sqlalchemy import select, func, update, delete
-from sqlalchemy.ext.asyncio import AsyncSession
-from .models import User, Donation, MedicalWaiver
-from sqlalchemy import and_, or_, not_
-from sqlalchemy.orm import aliased, joinedload
-from .models import User, Donation, MedicalWaiver, Event, Survey, EventRegistration
 import logging
+
+from sqlalchemy import delete, func, not_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
+
+from .models import Donation, Event, EventRegistration, MedicalWaiver, Survey, User
 
 logger = logging.getLogger(__name__)
 
@@ -113,22 +113,16 @@ async def get_user_profile_info(session: AsyncSession, user_id: int) -> dict | N
     }
 
 
-async def get_user_donation_history(
-    session: AsyncSession, user_id: int
-) -> list[Donation]:
+async def get_user_donation_history(session: AsyncSession, user_id: int) -> list[Donation]:
     # История донаций пользователя
     stmt = (
-        select(Donation)
-        .where(Donation.user_id == user_id)
-        .order_by(Donation.donation_date.desc())
+        select(Donation).where(Donation.user_id == user_id).order_by(Donation.donation_date.desc())
     )
     result = await session.execute(stmt)
     return result.scalars().all()
 
 
-async def get_user_active_waivers(
-    session: AsyncSession, user_id: int
-) -> list[MedicalWaiver]:
+async def get_user_active_waivers(session: AsyncSession, user_id: int) -> list[MedicalWaiver]:
     # Активные медотводы пользователя
     stmt = (
         select(MedicalWaiver)
@@ -154,9 +148,7 @@ async def get_all_users(session: AsyncSession) -> list[User]:
     return result.scalars().all()
 
 
-async def get_users_for_event_notification(
-    session: AsyncSession, event: Event
-) -> list[User]:
+async def get_users_for_event_notification(session: AsyncSession, event: Event) -> list[User]:
     """
     Возвращает список пользователей, которые могут быть уведомлены о мероприятии.
     Фильтрует по активным медотводам, интервалам между донациями и годовым лимитам.
@@ -165,9 +157,7 @@ async def get_users_for_event_notification(
 
     # 1. Получаем всех пользователей, у которых нет активных медотводов на дату мероприятия
     active_waiver_subquery = (
-        select(MedicalWaiver.user_id)
-        .where(MedicalWaiver.end_date >= event_date_only)
-        .distinct()
+        select(MedicalWaiver.user_id).where(MedicalWaiver.end_date >= event_date_only).distinct()
     )
     query = select(User).where(not_(User.id.in_(active_waiver_subquery)))
     initial_users = (await session.execute(query)).scalars().all()
@@ -212,9 +202,7 @@ async def get_users_for_event_notification(
             interval = 14
 
         # Дата, когда отвод от последней донации заканчивается.
-        waiver_end_date_from_last = last_donation.donation_date + datetime.timedelta(
-            days=interval
-        )
+        waiver_end_date_from_last = last_donation.donation_date + datetime.timedelta(days=interval)
 
         # Если дата мероприятия меньше или равна дате окончания отвода, то сдавать нельзя.
         if event_date_only <= waiver_end_date_from_last:
@@ -222,9 +210,7 @@ async def get_users_for_event_notification(
 
         # Правило 2.2: Если предстоит сдача ЦЕЛЬНОЙ КРОВИ, нужна доп. проверка
         if event.donation_type == "whole_blood":
-            donations_whole_blood = [
-                d for d in user_donations if d.donation_type == "whole_blood"
-            ]
+            donations_whole_blood = [d for d in user_donations if d.donation_type == "whole_blood"]
             if donations_whole_blood:
                 last_whole_blood_donation = donations_whole_blood[0]
                 interval_whole = 90 if user.gender == "female" else 60
@@ -289,9 +275,7 @@ async def add_user_waiver(
     await session.commit()
 
 
-async def delete_user_waiver(
-    session: AsyncSession, waiver_id: int, user_id: int
-) -> bool:
+async def delete_user_waiver(session: AsyncSession, waiver_id: int, user_id: int) -> bool:
     """
     Удаляет медотвод, если он был создан этим же пользователем.
     Возвращает True в случае успеха.
@@ -311,9 +295,9 @@ async def check_recent_survey(session: AsyncSession, user_id: int) -> bool:
     Проверяет, проходил ли пользователь успешно опросник за последние 24 часа.
     Возвращает True, если да, иначе False.
     """
-    twenty_four_hours_ago = datetime.datetime.now(
-        datetime.timezone.utc
-    ) - datetime.timedelta(hours=24)
+    twenty_four_hours_ago = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+        hours=24
+    )
 
     stmt = (
         select(Survey)
@@ -332,9 +316,7 @@ async def check_recent_survey(session: AsyncSession, user_id: int) -> bool:
     return recent_survey is not None
 
 
-async def get_unlinked_user_by_fio(
-    session: AsyncSession, full_name: str
-) -> User | None:
+async def get_unlinked_user_by_fio(session: AsyncSession, full_name: str) -> User | None:
     """
     Ищет пользователя по ФИО среди тех, у кого telegram_id <= 0.
     """

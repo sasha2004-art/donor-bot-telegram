@@ -1,20 +1,32 @@
-version: '3.8'
-
+# Запуск: cp .env.example .env && docker compose up --build
+# Бот: Telegram-поллинг + FastAPI на http://localhost:8000/health
 services:
   db:
     image: postgres:15-alpine
     container_name: donor_db_container
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME:-donor_bot}
+      POSTGRES_USER: ${DB_USER:-donor_user}
+      POSTGRES_PASSWORD: ${DB_PASS:-change_me_postgres_password}
     volumes:
       - db_volume:/var/lib/postgresql/data
     ports:
-      - "5432:5432" 
-    restart: always
+      - "5432:5432"
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-donor_user} -d ${DB_NAME:-donor_bot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: donor_redis_container
+    restart: unless-stopped
+    volumes:
+      - redis_volume:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -22,37 +34,40 @@ services:
   bot:
     build: .
     container_name: donor_bot_container
-    env_file: .env
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
     depends_on:
-      - db
-    restart: always
-    volumes:
-      - .:/app
-    expose:
-      - "8000"
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"] 
-      interval: 1m
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
       timeout: 10s
+      start_period: 30s
       retries: 3
 
+  # Telegram Web App (опросник противопоказаний) требует публичный HTTPS-адрес.
+  # Профиль webapp: docker compose --profile webapp up --build
   ngrok:
     image: ngrok/ngrok:latest
     container_name: donor_ngrok_container
-    restart: always
+    profiles: ["webapp"]
+    restart: unless-stopped
     depends_on:
-      - bot 
+      - bot
     environment:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     command: http bot:8000 --log=stdout
     ports:
       - "4040:4040"
-  redis:
-    image: redis:7-alpine
-    container_name: donor_redis_container
-    restart: always
-    volumes:
-      - redis_volume:/data
 
 volumes:
   db_volume:

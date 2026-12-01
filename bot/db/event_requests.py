@@ -1,25 +1,22 @@
 import datetime
-from sqlalchemy import select, func, delete, or_
+
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from .models import User, Event, EventRegistration, Donation, MedicalWaiver
 from sqlalchemy.orm import joinedload
+
 from bot.utils.text_messages import Text
+
+from .models import Donation, Event, EventRegistration, MedicalWaiver, User
 
 
 async def get_active_events(session: AsyncSession) -> list[Event]:
     """Получает активные мероприятия."""
-    stmt = (
-        select(Event)
-        .where(Event.is_active == True)
-        .order_by(Event.event_datetime.desc())
-    )
+    stmt = select(Event).where(Event.is_active == True).order_by(Event.event_datetime.desc())
     result = await session.execute(stmt)
     return result.scalars().all()
 
 
-async def get_active_events_for_user(
-    session: AsyncSession, user_id: int
-) -> list[Event]:
+async def get_active_events_for_user(session: AsyncSession, user_id: int) -> list[Event]:
     """
     Получает активные мероприятия для пользователя, включая те, на которые он уже записан,
     даже если регистрация на них закрыта.
@@ -56,11 +53,7 @@ async def get_upcoming_events(session: AsyncSession) -> list[Event]:
 
 async def get_event_by_id(session: AsyncSession, event_id: int) -> Event | None:
     """Получает мероприятие по его ID."""
-    stmt = (
-        select(Event)
-        .options(joinedload(Event.blood_center))
-        .where(Event.id == event_id)
-    )
+    stmt = select(Event).options(joinedload(Event.blood_center)).where(Event.id == event_id)
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
 
@@ -68,9 +61,7 @@ async def get_event_by_id(session: AsyncSession, event_id: int) -> Event | None:
 async def get_today_event(session: AsyncSession) -> Event | None:
     """Получает мероприятие, которое проходит сегодня."""
     today = datetime.date.today()
-    stmt = select(Event).where(
-        Event.is_active == True, func.date(Event.event_datetime) == today
-    )
+    stmt = select(Event).where(Event.is_active == True, func.date(Event.event_datetime) == today)
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
 
@@ -91,9 +82,7 @@ async def check_registration_eligibility(
         return False, f"Вы уже зарегистрированы на это мероприятие ({event.name})."
 
     reg_count = await session.scalar(
-        select(func.count(EventRegistration.id)).where(
-            EventRegistration.event_id == event.id
-        )
+        select(func.count(EventRegistration.id)).where(EventRegistration.event_id == event.id)
     )
     if reg_count >= event.participant_limit:
         return False, f"Достигнут лимит участников ({event.participant_limit})."
@@ -124,9 +113,7 @@ async def check_registration_eligibility(
         .options(joinedload(EventRegistration.event))
         .order_by(Event.event_datetime)
     )
-    future_registrations = (
-        (await session.execute(future_registrations_stmt)).scalars().all()
-    )
+    future_registrations = (await session.execute(future_registrations_stmt)).scalars().all()
 
     for reg in future_registrations:
         registered_event = reg.event
@@ -135,8 +122,8 @@ async def check_registration_eligibility(
         else:
             interval = 14
 
-        potential_waiver_end_date = (
-            registered_event.event_datetime.date() + datetime.timedelta(days=interval)
+        potential_waiver_end_date = registered_event.event_datetime.date() + datetime.timedelta(
+            days=interval
         )
 
         if event_date <= potential_waiver_end_date:
@@ -165,9 +152,7 @@ async def check_registration_eligibility(
             Event.donation_type == donation_type,
         )
     )
-    future_registrations_count = (
-        await session.execute(future_registrations_stmt)
-    ).scalar_one()
+    future_registrations_count = (await session.execute(future_registrations_stmt)).scalar_one()
 
     total_committed_donations = past_donations_count + future_registrations_count
     limit = 0
@@ -235,29 +220,23 @@ async def confirm_donation_transaction(
 ) -> datetime.date:
     """Проводит транзакцию подтверждения донации: создает медотвод."""
     event = await session.get(Event, registration.event_id)
-    event_date = (
-        event.event_datetime.date()
-    )
+    event_date = event.event_datetime.date()
 
     # Создаем запись о донации
     donation = Donation(
         user_id=user.id,
         event_id=event.id,
         donation_date=event_date,
-        donation_type=event.donation_type
+        donation_type=event.donation_type,
         # Убедитесь, что 'points_awarded' здесь НЕТ
     )
 
     # Создаем системный медотвод
     days_waiver = (
-        (90 if user.gender == "female" else 60)
-        if event.donation_type == "whole_blood"
-        else 14
+        (90 if user.gender == "female" else 60) if event.donation_type == "whole_blood" else 14
     )
     end_date = event_date + datetime.timedelta(days=days_waiver)
-    russian_donation_type = Text.DONATION_TYPE_RU.get(
-        event.donation_type, event.donation_type
-    )
+    russian_donation_type = Text.DONATION_TYPE_RU.get(event.donation_type, event.donation_type)
     waiver = MedicalWaiver(
         user_id=user.id,
         start_date=event_date,
@@ -274,9 +253,7 @@ async def confirm_donation_transaction(
     return end_date
 
 
-async def cancel_registration(
-    session: AsyncSession, user_id: int, event_id: int
-) -> bool:
+async def cancel_registration(session: AsyncSession, user_id: int, event_id: int) -> bool:
     """Отменяет регистрацию пользователя на мероприятие."""
     stmt = delete(EventRegistration).where(
         EventRegistration.user_id == user_id, EventRegistration.event_id == event_id

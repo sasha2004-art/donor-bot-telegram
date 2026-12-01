@@ -1,4 +1,5 @@
 from unittest.mock import Mock, patch
+
 from bot.utils.scheduler import setup_scheduler
 
 
@@ -19,7 +20,7 @@ def test_setup_scheduler_adds_all_jobs():
         mock_storage = Mock()
 
         # 2. Выполнение: Вызываем тестируемую функцию
-        scheduler = setup_scheduler(mock_bot, mock_session_pool, mock_storage, "")
+        setup_scheduler(mock_bot, mock_session_pool, mock_storage, "")
 
         # 3. Проверка
         # Проверяем, что экземпляр планировщика был создан
@@ -57,6 +58,4 @@ def test_setup_scheduler_adds_all_jobs():
                 assert call.kwargs["hour"] == 11
                 break
 
-        assert (
-            found_feedback_job_call
-        ), "Задача send_post_donation_feedback не была добавлена"
+        assert found_feedback_job_call, "Задача send_post_donation_feedback не была добавлена"

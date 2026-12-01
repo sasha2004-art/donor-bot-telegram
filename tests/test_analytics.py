@@ -1,18 +1,19 @@
 # tests/test_analytics.py
 
-import pytest
 import datetime
+
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Правильный импорт из существующего модуля
 from bot.db import analytics_requests
 from bot.db.models import (
-    User,
     Donation,
-    MedicalWaiver,
-    Survey,
     Event,
     EventRegistration,
+    MedicalWaiver,
+    Survey,
+    User,
 )
 
 pytestmark = pytest.mark.asyncio
@@ -36,7 +37,7 @@ async def test_get_churn_donors(session: AsyncSession):
         user_id=1,
         donation_date=datetime.date.today() - datetime.timedelta(days=200),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
 
     # Пользователь 2: донация была недавно
@@ -51,7 +52,7 @@ async def test_get_churn_donors(session: AsyncSession):
         user_id=2,
         donation_date=datetime.date.today() - datetime.timedelta(days=30),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
 
     # Пользователь 3: имеет несколько донаций
@@ -66,18 +67,16 @@ async def test_get_churn_donors(session: AsyncSession):
         user_id=3,
         donation_date=datetime.date.today() - datetime.timedelta(days=200),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
     donation3_2 = Donation(
         user_id=3,
         donation_date=datetime.date.today() - datetime.timedelta(days=30),
         donation_type="plasma",
-        #points_awarded=10,
+        # points_awarded=10,
     )
 
-    session.add_all(
-        [user1, donation1, user2, donation2, user3, donation3_1, donation3_2]
-    )
+    session.add_all([user1, donation1, user2, donation2, user3, donation3_1, donation3_2])
     await session.commit()
 
     churn_donors = await analytics_requests.get_churn_donors(session)
@@ -102,13 +101,13 @@ async def test_get_lapsed_donors(session: AsyncSession):
         user_id=4,
         donation_date=datetime.date.today() - datetime.timedelta(days=300),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
     d1_2 = Donation(
         user_id=4,
         donation_date=datetime.date.today() - datetime.timedelta(days=400),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
 
     # Пользователь 2: последняя донация была недавно
@@ -123,13 +122,13 @@ async def test_get_lapsed_donors(session: AsyncSession):
         user_id=5,
         donation_date=datetime.date.today() - datetime.timedelta(days=30),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
     d2_2 = Donation(
         user_id=5,
         donation_date=datetime.date.today() - datetime.timedelta(days=60),
         donation_type="plasma",
-        #points_awarded=10,
+        # points_awarded=10,
     )
 
     # Пользователь 3: подходит по датам, но имеет активный медотвод
@@ -144,13 +143,13 @@ async def test_get_lapsed_donors(session: AsyncSession):
         user_id=6,
         donation_date=datetime.date.today() - datetime.timedelta(days=300),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
     d3_2 = Donation(
         user_id=6,
         donation_date=datetime.date.today() - datetime.timedelta(days=400),
         donation_type="whole_blood",
-        #points_awarded=10,
+        # points_awarded=10,
     )
     waiver = MedicalWaiver(
         user_id=6,

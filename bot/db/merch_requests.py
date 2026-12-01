@@ -1,4 +1,4 @@
-'''
+"""
 import math
 from sqlalchemy import select, func
 from sqlalchemy.orm import joinedload
@@ -35,4 +35,4 @@ async def get_user_orders(session: AsyncSession, user_id: int) -> list[MerchOrde
     stmt = select(MerchOrder).options(joinedload(MerchOrder.item)).where(MerchOrder.user_id == user_id).order_by(MerchOrder.order_date.desc())
     result = await session.execute(stmt)
     return result.scalars().all()
-'''
+"""

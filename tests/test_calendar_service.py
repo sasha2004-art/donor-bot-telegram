@@ -1,7 +1,9 @@
-import pytest
 import datetime
-from bot.utils.calendar_service import generate_ics_file
+
+import pytest
+
 from bot.db.models import Event
+from bot.utils.calendar_service import generate_ics_file
 
 
 def test_generate_ics_file():

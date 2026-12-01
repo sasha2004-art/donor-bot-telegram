@@ -1,15 +1,17 @@
 # tests/test_security.py
 
-import pytest
-import hmac
 import hashlib
+import hmac
 import json
 from urllib.parse import urlencode
+
+import pytest
 from fastapi import HTTPException
+
+from bot.config_reader import config
 
 # Импортируем тестируемую функцию и конфиг
 from main import validate_telegram_data
-from bot.config_reader import config
 
 
 # --- Вспомогательная функция для генерации корректной строки авторизации ---
@@ -32,12 +34,8 @@ def generate_test_auth_data(user_data_dict: dict, bot_token: str) -> str:
     data_check_string = "\n".join([f"{k}={v}" for k, v in sorted_items])
 
     # Вычисляем хеш точно так же, как это делает Telegram
-    secret_key = hmac.new(
-        "WebAppData".encode(), bot_token.encode(), hashlib.sha256
-    ).digest()
-    calculated_hash = hmac.new(
-        secret_key, data_check_string.encode(), hashlib.sha256
-    ).hexdigest()
+    secret_key = hmac.new("WebAppData".encode(), bot_token.encode(), hashlib.sha256).digest()
+    calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
 
     # Добавляем хеш к данным и формируем финальную строку
     data_to_sign["hash"] = calculated_hash

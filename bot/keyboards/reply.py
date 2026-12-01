@@ -1,4 +1,4 @@
-from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
 
 
 def get_contact_keyboard():
@@ -10,6 +10,4 @@ def get_contact_keyboard():
 
 def get_home_keyboard():
     """Возвращает клавиатуру с кнопкой 'Домой'."""
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="🏠 Домой")]], resize_keyboard=True
-    )
+    return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="🏠 Домой")]], resize_keyboard=True)

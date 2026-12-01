@@ -1,6 +1,5 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
@@ -51,6 +50,7 @@ def run_migrations_offline() -> None:
 
 
 import asyncio
+
 from sqlalchemy.ext.asyncio import create_async_engine
 
 # ... (other imports)

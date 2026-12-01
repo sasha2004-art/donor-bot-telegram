@@ -4,8 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "donor-bot-telegram"
-version = "0.1.0"
+version = "1.0.0"
+description = "Telegram-бот записи и сопровождения доноров крови (донорский центр НИЯУ МИФИ)"
 requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 include = ["bot*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = ["alembic/versions", "donor_bot_telegram.egg-info"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+    "E501",   # длина строки контролируется форматтером
+    "B008",   # Depends() в аргументах FastAPI — норма
+    "E712",   # сравнения с True/False в SQLAlchemy-выражениях
+    "B904",   # raise в except без from — исторический стиль проекта
+    "E711",   # `== None` в SQLAlchemy-выражениях превращается в IS NULL
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011", "B017", "E402", "F401"]
+"collector*.py" = ["F401", "B023"]
+"collector_faker.py" = ["F401", "B023"]
+"populate_db.py" = ["F401", "F841"]
+"alembic/env.py" = ["E402"]
+"verify.py" = ["F401"]

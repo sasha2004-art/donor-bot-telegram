@@ -1,23 +1,24 @@
-import pytest
 import datetime
 from unittest.mock import AsyncMock, Mock
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+import pytest
 from aiogram import Bot
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db import event_requests
 
 # Импортируем необходимые модели и запросы
-from bot.db.models import User, Event, EventRegistration, Donation, MedicalWaiver
-from bot.db import event_requests
+from bot.db.models import Donation, Event, EventRegistration, MedicalWaiver, User
+from bot.handlers.volunteer import (
+    process_donation_confirmation,
+    process_qr_invalid_input,
+    process_qr_photo,
+    start_qr_confirmation,
+)
 
 # Импортируем состояния и хендлеры, которые будем тестировать
 from bot.states.states import VolunteerActions
-from bot.handlers.volunteer import (
-    start_qr_confirmation,
-    process_qr_photo,
-    process_donation_confirmation,
-    process_qr_invalid_input,
-)
 from bot.utils.text_messages import Text
 
 # Помечаем все тесты как асинхронные
@@ -161,15 +162,11 @@ async def test_volunteer_fsm_happy_path(
 
     # Мокаем Bot и его метод download, т.к. мы не будем реально скачивать файл
     mock_bot = Mock(spec=Bot)
-    mock_bot.download.return_value = AsyncMock(
-        read=AsyncMock(return_value=b"fake_photo_bytes")
-    )
+    mock_bot.download.return_value = AsyncMock(read=AsyncMock(return_value=b"fake_photo_bytes"))
 
     # Мокаем `read_qr`, чтобы он возвращал нужные нам данные без реального QR
     qr_data = {"user_id": donor_user.telegram_id, "event_id": today_event.id}
-    mocker.patch(
-        "bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data
-    )
+    mocker.patch("bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data)
 
     # 2. ACT & ASSERT (Действие и Проверка)
 
@@ -180,9 +177,7 @@ async def test_volunteer_fsm_happy_path(
     await start_qr_confirmation(callback_start, state)
 
     assert await state.get_state() == VolunteerActions.awaiting_qr_photo
-    callback_start.message.edit_text.assert_called_once_with(
-        Text.VOLUNTEER_SEND_QR_PROMPT
-    )
+    callback_start.message.edit_text.assert_called_once_with(Text.VOLUNTEER_SEND_QR_PROMPT)
 
     # --- Шаг 2: Волонтер отправляет фото с QR ---
     message_photo = MockMessage(from_user_id=volunteer_user.telegram_id, photo=True)
@@ -258,9 +253,7 @@ async def test_volunteer_fsm_invalid_input(volunteer_user: User):
 async def test_volunteer_fsm_qr_read_fails(mocker, session, volunteer_user: User):
     """Тест: QR-код не распознан."""
     state = MockFSMContext()
-    mocker.patch(
-        "bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=None
-    )
+    mocker.patch("bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=None)
     mock_bot = Mock(spec=Bot)
     mock_bot.download.return_value = AsyncMock(read=AsyncMock(return_value=b""))
 
@@ -278,9 +271,7 @@ async def test_volunteer_fsm_donor_not_registered(
     # Важно: фикстура 'registration' здесь не используется, т.е. записи в БД нет
     state = MockFSMContext()
     qr_data = {"user_id": donor_user.telegram_id, "event_id": today_event.id}
-    mocker.patch(
-        "bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data
-    )
+    mocker.patch("bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data)
     mock_bot = Mock(spec=Bot)
     mock_bot.download.return_value = AsyncMock(read=AsyncMock(return_value=b""))
 
@@ -294,9 +285,7 @@ async def test_volunteer_fsm_donor_not_registered(
     )
 
 
-async def test_volunteer_fsm_wrong_day(
-    mocker, session, volunteer_user, donor_user, future_event
-):
+async def test_volunteer_fsm_wrong_day(mocker, session, volunteer_user, donor_user, future_event):
     """Тест: QR-код от мероприятия, которое проходит не сегодня."""
     state = MockFSMContext()
     # Регистрируем донора на БУДУЩЕЕ мероприятие
@@ -305,9 +294,7 @@ async def test_volunteer_fsm_wrong_day(
     await session.commit()
 
     qr_data = {"user_id": donor_user.telegram_id, "event_id": future_event.id}
-    mocker.patch(
-        "bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data
-    )
+    mocker.patch("bot.handlers.volunteer.read_qr", new_callable=AsyncMock, return_value=qr_data)
     mock_bot = Mock(spec=Bot)
     mock_bot.download.return_value = AsyncMock(read=AsyncMock(return_value=b""))
 

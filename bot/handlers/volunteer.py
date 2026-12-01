@@ -1,15 +1,15 @@
 import datetime
 import logging
-from aiogram import Router, F, types, Bot
+
+from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from bot.db import user_requests, event_requests
+from bot.db import event_requests, user_requests
 from bot.filters.role import RoleFilter
+from bot.keyboards import inline
 from bot.states.states import VolunteerActions
 from bot.utils.qr_service import read_qr
-from bot.keyboards import inline
 from bot.utils.text_messages import Text
 
 router = Router()
@@ -62,9 +62,7 @@ async def process_qr_photo(
         await state.clear()
         return
 
-    registration = await event_requests.find_specific_registration(
-        session, donor.id, event.id
-    )
+    registration = await event_requests.find_specific_registration(session, donor.id, event.id)
     if not registration:
         # Для этой строки parse_mode не нужен, т.к. в тексте ошибки нет тегов, но лучше быть последовательным
         await message.answer(
@@ -134,11 +132,7 @@ async def process_donation_confirmation(
         return
 
     try:
-        waiver_end_date = (
-            await event_requests.confirm_donation_transaction(
-                session, donor, registration
-            )
-        )
+        await event_requests.confirm_donation_transaction(session, donor, registration)
         points_awarded = 0
 
         success_text = Text.DONATION_CONFIRM_SUCCESS.format(
@@ -156,9 +150,7 @@ async def process_donation_confirmation(
             f"Critical error during donation confirmation for user {donor.id}: {e}",
             exc_info=True,
         )
-        await callback.message.edit_text(
-            Text.DONATION_CONFIRM_CRITICAL_ERROR.format(error=e)
-        )
+        await callback.message.edit_text(Text.DONATION_CONFIRM_CRITICAL_ERROR.format(error=e))
 
     await callback.answer()
 

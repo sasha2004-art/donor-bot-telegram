@@ -1,37 +1,35 @@
-import logging
 import datetime
+import logging
 import time
+
 from aiogram import Bot, types
-from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.types import WebAppInfo
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from sqlalchemy.ext.asyncio import async_sessionmaker
-from sqlalchemy import select, and_, func
-from sqlalchemy.orm import joinedload
-from bot.db.models import (
-    EventRegistration,
-    MedicalWaiver,
-    Event,
-    User,
-    Donation,
-    NoShowReport,
-)
-from bot.utils.text_messages import Text
-from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.base import StorageKey
-from bot.states.states import FeedbackSurvey
-from bot.keyboards import inline
-from bot.utils.graduation import check_graduation_status
-from bot.db import event_requests, user_requests
+from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import WebAppInfo
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker
+from sqlalchemy.orm import joinedload
 
+from bot.db import user_requests
+from bot.db.models import (
+    Donation,
+    Event,
+    EventRegistration,
+    MedicalWaiver,
+    User,
+)
+from bot.keyboards import inline
+from bot.states.states import FeedbackSurvey
+from bot.utils.graduation import check_graduation_status
+from bot.utils.text_messages import Text
 
 logger = logging.getLogger(__name__)
 
 
-async def send_survey_reminders(
-    bot: Bot, session_pool: async_sessionmaker, ngrok_url: str
-):
+async def send_survey_reminders(bot: Bot, session_pool: async_sessionmaker, ngrok_url: str):
     """Отправляет напоминание о прохождении опросника за 3 дня до мероприятия."""
     reminder_date = datetime.date.today() + datetime.timedelta(days=3)
     logger.info(f"Running survey reminder job for events on {reminder_date}.")
@@ -59,9 +57,7 @@ async def send_survey_reminders(
         for event in events:
             registrations = event.registrations
             if not registrations:
-                logger.info(
-                    f"No registrations for event {event.id} to send survey reminders."
-                )
+                logger.info(f"No registrations for event {event.id} to send survey reminders.")
                 continue
 
             logger.info(
@@ -73,16 +69,16 @@ async def send_survey_reminders(
                 if not user or reg.survey_reminder_sent:
                     continue
 
-                has_recent_survey = await user_requests.check_recent_survey(
-                    session, user.id
-                )
+                has_recent_survey = await user_requests.check_recent_survey(session, user.id)
                 if has_recent_survey:
                     logger.info(f"User {user.id} has a recent survey, skipping.")
                     continue
 
                 try:
                     cache_buster = int(time.time())
-                    webapp_url = f"{ngrok_url}/webapp/index.html?v={cache_buster}&gender={user.gender}"
+                    webapp_url = (
+                        f"{ngrok_url}/webapp/index.html?v={cache_buster}&gender={user.gender}"
+                    )
 
                     builder = InlineKeyboardBuilder()
                     builder.row(
@@ -133,9 +129,7 @@ async def send_reminders_for_interval(
                     Event.is_active == True,
                 )
             )
-            .options(
-                joinedload(EventRegistration.user), joinedload(EventRegistration.event)
-            )
+            .options(joinedload(EventRegistration.user), joinedload(EventRegistration.event))
         )
 
         results = await session.execute(stmt)
@@ -169,9 +163,7 @@ async def send_reminders_for_interval(
                     event_location=location_link,
                 )
 
-                await bot.send_message(
-                    chat_id=user.telegram_id, text=text, parse_mode="HTML"
-                )
+                await bot.send_message(chat_id=user.telegram_id, text=text, parse_mode="HTML")
                 success_count += 1
             except Exception as e:
                 logger.error(
@@ -179,9 +171,7 @@ async def send_reminders_for_interval(
                     exc_info=True,
                 )
 
-        logger.info(
-            f"Job finished. Sent {success_count}/{len(registrations)} reminders."
-        )
+        logger.info(f"Job finished. Sent {success_count}/{len(registrations)} reminders.")
 
 
 async def send_post_donation_feedback(
@@ -189,9 +179,7 @@ async def send_post_donation_feedback(
 ):
     """Инициирует опрос обратной связи через день после донации."""
     yesterday = datetime.date.today() - datetime.timedelta(days=1)
-    logger.info(
-        f"Running post-donation feedback job for donations made on {yesterday}."
-    )
+    logger.info(f"Running post-donation feedback job for donations made on {yesterday}.")
 
     async with session_pool() as session:
         stmt = (
@@ -209,9 +197,7 @@ async def send_post_donation_feedback(
             logger.info("No donations found for feedback request.")
             return
 
-        logger.info(
-            f"Found {len(donations_to_process)} donations for feedback request."
-        )
+        logger.info(f"Found {len(donations_to_process)} donations for feedback request.")
         success_count = 0
         for donation in donations_to_process:
             try:
@@ -225,9 +211,7 @@ async def send_post_donation_feedback(
                 state = FSMContext(storage=storage, key=storage_key)
 
                 await state.set_state(FeedbackSurvey.awaiting_well_being)
-                await state.update_data(
-                    event_id=donation.event_id, donation_id=donation.id
-                )
+                await state.update_data(event_id=donation.event_id, donation_id=donation.id)
 
                 await bot.send_message(
                     chat_id=user.telegram_id,
@@ -430,9 +414,7 @@ async def send_no_show_surveys(bot: Bot, session_pool: async_sessionmaker):
                 Event.event_datetime.between(start_window, end_window),
                 EventRegistration.status == "registered",
             )
-            .options(
-                joinedload(EventRegistration.user), joinedload(EventRegistration.event)
-            )
+            .options(joinedload(EventRegistration.user), joinedload(EventRegistration.event))
         )
         results = await session.execute(stmt)
         no_shows = results.scalars().unique().all()
@@ -467,8 +449,6 @@ async def send_no_show_surveys(bot: Bot, session_pool: async_sessionmaker):
                 # Меняем статус, чтобы не отправлять повторно
                 reg.status = "no_show_survey_sent"
             except Exception as e:
-                logger.error(
-                    f"Failed to send no-show survey to user {reg.user_id}: {e}"
-                )
+                logger.error(f"Failed to send no-show survey to user {reg.user_id}: {e}")
 
         await session.commit()

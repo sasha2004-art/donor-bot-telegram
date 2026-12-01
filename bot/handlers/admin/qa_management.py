@@ -1,4 +1,4 @@
-from aiogram import Router, F, types, Bot
+from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,17 +6,15 @@ from sqlalchemy.orm import joinedload
 
 from bot.db import question_requests, user_requests
 from bot.filters.role import RoleFilter
-from bot.states.states import AnswerQuestion
 from bot.keyboards import inline
+from bot.states.states import AnswerQuestion
 from bot.utils.text_messages import Text
 
 router = Router(name="admin_qa_management")
 
 
 @router.callback_query(F.data == "admin_answer_questions", RoleFilter("admin"))
-async def show_unanswered_questions(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def show_unanswered_questions(callback: types.CallbackQuery, session: AsyncSession):
     questions = await question_requests.get_unanswered_questions(session)
     if not questions:
         await callback.answer("Новых вопросов от пользователей нет.", show_alert=True)
@@ -55,9 +53,7 @@ async def start_answering_question(
         return
 
     await state.set_state(AnswerQuestion.awaiting_answer)
-    await state.update_data(
-        question_id=question.id, user_to_answer_id=question.user.telegram_id
-    )
+    await state.update_data(question_id=question.id, user_to_answer_id=question.user.telegram_id)
 
     await callback.message.edit_text(
         f"<b>Вопрос от:</b> {question.user.full_name}\n"
@@ -77,9 +73,7 @@ async def process_answer(
     user_to_answer_id = data.get("user_to_answer_id")
     admin_user = await user_requests.get_user_by_tg_id(session, message.from_user.id)
 
-    await question_requests.answer_question(
-        session, question_id, message.text, admin_user.id
-    )
+    await question_requests.answer_question(session, question_id, message.text, admin_user.id)
 
     question = await session.get(question_requests.Question, question_id)
 

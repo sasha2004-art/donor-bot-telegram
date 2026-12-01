@@ -1,15 +1,33 @@
 # tests/conftest.py
 
-import pytest
+import os
 import sys
 from pathlib import Path
 from typing import AsyncGenerator
 
+import pytest
+
+# --- Настройка окружения для тестов ---
+# Модули бота читают настройки при импорте, поэтому задаём безопасные
+# значения-заглушки ДО импорта `bot.*`. Реальный .env (если есть) имеет приоритет
+# за счёт setdefault.
+for _key, _value in {
+    "BOT_TOKEN": "123456789:TEST_TOKEN_ONLY_FOR_LOCAL_TEST_RUN",
+    "SUPER_ADMIN_ID": "123456789",
+    "DB_HOST": "localhost",
+    "DB_PORT": "5432",
+    "DB_NAME": "donor_bot_test",
+    "DB_USER": "donor_user",
+    "DB_PASS": "test_password",
+    "QR_SECRET_KEY": "test_qr_secret_key",
+}.items():
+    os.environ.setdefault(_key, _value)
+
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
-    async_sessionmaker,
-    AsyncSession,
     AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
 )
 
 # --- Настройка путей ---
@@ -32,9 +50,7 @@ test_engine: AsyncEngine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
 # Создаем фабрику сессий для тестов.
 # Она будет использоваться для создания новых сессий для каждого теста.
-TestSessionMaker = async_sessionmaker(
-    bind=test_engine, class_=AsyncSession, expire_on_commit=False
-)
+TestSessionMaker = async_sessionmaker(bind=test_engine, class_=AsyncSession, expire_on_commit=False)
 
 
 @pytest.fixture(scope="session", autouse=True)

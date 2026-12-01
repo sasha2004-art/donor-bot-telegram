@@ -1,14 +1,44 @@
-__pycache__/ 
-*.py[cod] 
-*$py.class 
-venv/ 
-.venv/ 
-.env 
-.idea/ 
-*.pyc
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# --- Окружения ---
+venv/
+.venv/
+env/
+.idea/
+.vscode/settings.json
+
+# --- Секреты ---
+.env
+.env.*
+!.env.example
+
+# --- Данные и артефакты ---
+*.db
+*.sqlite
+*.sqlite3
+*.session
+*.session-journal
+*.xlsx
+*.csv
 db_volume/
-all_code.txt
-.pytest_cache
-.mypy_cache
 logs/
+*.log
+
+# --- Инструменты ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.bandit
+htmlcov/
+.coverage
+.eggs/
+*.egg-info/
 all_code.txt
+
+# --- OS ---
+.DS_Store
+Thumbs.db

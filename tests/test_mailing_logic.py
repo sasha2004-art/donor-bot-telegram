@@ -1,11 +1,11 @@
 # tests/test_mailing_logic.py
 
 import pytest
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from bot.db import admin_requests, user_requests
 from bot.db.models import User
-from bot.db import user_requests, admin_requests
 
 # Маркируем все тесты в этом файле для pytest-asyncio
 pytestmark = pytest.mark.asyncio

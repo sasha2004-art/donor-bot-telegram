@@ -1,4 +1,4 @@
-'''
+"""
 import logging
 from aiogram import Router, F, types, Bot
 from aiogram.fsm.context import FSMContext
@@ -282,4 +282,4 @@ async def complete_order(callback: types.CallbackQuery, session: AsyncSession, b
         logger.error(f"Failed to notify user {order.user.id} about order completion: {e}")
 
     await process_orders_list(callback, session)
-'''
+"""

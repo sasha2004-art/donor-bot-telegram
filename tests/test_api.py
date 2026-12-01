@@ -1,26 +1,18 @@
 # ФАЙЛ: tests/test_api.py
 
+from unittest.mock import AsyncMock
+
 import pytest
 import pytest_asyncio
-from unittest.mock import AsyncMock
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from main import app, SurveyPayload, SurveyAnswers
-from bot.db.models import User, Survey, MedicalWaiver
-from tests.test_security import generate_test_auth_data
 from bot.config_reader import config
+from bot.db.models import MedicalWaiver, Survey, User
+from main import SurveyAnswers, SurveyPayload, app, get_session
 from tests.conftest import TestSessionMaker
-
-
-async def override_get_session():
-    async with TestSessionMaker() as session:
-        yield session
-
-
-from main import app, get_session
-from tests.conftest import TestSessionMaker
+from tests.test_security import generate_test_auth_data
 
 
 async def override_get_session():

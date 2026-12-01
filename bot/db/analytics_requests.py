@@ -1,18 +1,17 @@
 import datetime
-from sqlalchemy import select, func, and_, distinct, text
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
 
-from .models import User, Event, Donation, EventRegistration, Survey, MedicalWaiver
+from sqlalchemy import distinct, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from .models import Donation, Event, EventRegistration, MedicalWaiver, Survey, User
 
 
 async def get_main_kpi(session: AsyncSession) -> dict:
     """Собирает ключевые показатели для главного дашборда."""
 
     thirty_days_ago = datetime.datetime.now() - datetime.timedelta(days=30)
-    new_users_stmt = select(func.count(User.id)).where(
-        User.created_at >= thirty_days_ago
-    )
+    new_users_stmt = select(func.count(User.id)).where(User.created_at >= thirty_days_ago)
     new_users_count = (await session.execute(new_users_stmt)).scalar_one()
 
     ninety_days_ago = datetime.date.today() - datetime.timedelta(days=90)
@@ -110,14 +109,10 @@ async def get_event_analysis_data(session: AsyncSession, event_id: int) -> dict:
     )
     registered_count = (await session.execute(stmt_registrations)).scalar_one()
 
-    stmt_donations = select(func.count(Donation.id)).where(
-        Donation.event_id == event_id
-    )
+    stmt_donations = select(func.count(Donation.id)).where(Donation.event_id == event_id)
     attended_count = (await session.execute(stmt_donations)).scalar_one()
 
-    stmt_attended_users = (
-        select(User).join(Donation).where(Donation.event_id == event_id)
-    )
+    stmt_attended_users = select(User).join(Donation).where(Donation.event_id == event_id)
     # ЗДЕСЬ БЫЛА ОШИБКА, ТЕПЕРЬ ОНА ИСПРАВЛЕНА БЛАГОДАРЯ ИМПОРТУ
     attended_users_result = await session.execute(
         stmt_attended_users.options(selectinload(User.donations))
@@ -246,9 +241,7 @@ async def get_churn_donors(session: AsyncSession) -> list[dict]:
 
     # Подзапрос для поиска пользователей с одной донацией
     subquery = (
-        select(Donation.user_id)
-        .group_by(Donation.user_id)
-        .having(func.count(Donation.id) == 1)
+        select(Donation.user_id).group_by(Donation.user_id).having(func.count(Donation.id) == 1)
     ).alias("one_donation_users")
 
     # Основной запрос
@@ -401,16 +394,14 @@ async def get_dkm_candidates(session: AsyncSession) -> list[dict]:
     Возвращает кандидатов в регистр ДКМ.
     Логика: Пользователи с 2+ донациями, но is_dkm_donor = False.
     """
-    subquery = (
+    two_plus_donations = (
         select(Donation.user_id, func.count(Donation.id).label("donation_count"))
         .group_by(Donation.user_id)
         .having(func.count(Donation.id) >= 2)
     ).alias("two_plus_donations")
 
     stmt = (
-        select(
-            User.full_name, User.telegram_username, two_plus_donations.c.donation_count
-        )
+        select(User.full_name, User.telegram_username, two_plus_donations.c.donation_count)
         .join(two_plus_donations, User.id == two_plus_donations.c.user_id)
         .where(User.is_dkm_donor == False)
         .order_by(User.full_name)

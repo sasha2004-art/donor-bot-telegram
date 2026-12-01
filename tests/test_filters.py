@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import Mock
+
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import User

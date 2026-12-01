@@ -1,7 +1,8 @@
-from typing import Callable, Dict, Any, Awaitable
+from typing import Any, Awaitable, Callable, Dict
+
 from aiogram import BaseMiddleware
-from aiogram.types import TelegramObject, Message, CallbackQuery
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
+from aiogram.types import CallbackQuery, Message, TelegramObject
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db import user_requests
 
@@ -27,9 +28,7 @@ class BlockUserMiddleware(BaseMiddleware):
 
         if user and user.is_blocked:
             if isinstance(event, Message):
-                await event.answer(
-                    "❌ Вы заблокированы и не можете использовать этого бота."
-                )
+                await event.answer("❌ Вы заблокированы и не можете использовать этого бота.")
             elif isinstance(event, CallbackQuery):
                 await event.answer("❌ Вы заблокированы.", show_alert=True)
             return  # Прерываем дальнейшую обработку

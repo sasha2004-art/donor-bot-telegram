@@ -1,47 +1,41 @@
 import asyncio
 import datetime
-import random
 import logging
-from faker import Faker
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy import delete, select
 
 # Загружаем переменные окружения, чтобы получить доступ к БД
-import os
+import random
+
 from dotenv import load_dotenv
+from faker import Faker
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 load_dotenv()
 
 # Импортируем модели и конфигурацию из вашего проекта
 try:
     # ФИНАЛЬНАЯ ВЕРСИЯ ИМПОРТОВ
+    from bot.config_reader import config
     from bot.db.models import (
         Base,
-        User,
+        Donation,
         Event,
         EventRegistration,
-        Donation,
-        MedicalWaiver,
-        UserBlock,
-        Survey,
         Feedback,
+        MedicalWaiver,
+        Survey,
+        User,
+        UserBlock,
     )
-    from bot.config_reader import config
 except ImportError as e:
     print(f"Ошибка импорта: {e}")
-    print(
-        "Убедитесь, что скрипт 'populate_db.py' находится в корневой папке вашего проекта."
-    )
+    print("Убедитесь, что скрипт 'populate_db.py' находится в корневой папке вашего проекта.")
     exit()
 
-# ПЕРЕОПРЕДЕЛЯЕМ ХОСТ БД СПЕЦИАЛЬНО ДЛЯ ЭТОГО СКРИПТА
-config.db_host = "localhost"
-
-
+# Хост БД берётся из .env (DB_HOST): "localhost" при запуске на хосте,
+# "db" — при запуске внутри docker compose.
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # --- Константы для генерации данных ---
@@ -59,9 +53,7 @@ faker = Faker("ru_RU")
 
 # --- Настройка соединения с БД (аналогично вашему engine.py) ---
 engine = create_async_engine(url=config.database_url, echo=False)
-async_session_maker = async_sessionmaker(
-    engine, class_=AsyncSession, expire_on_commit=False
-)
+async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 # --- Вспомогательные данные ---
 UNIVERSITIES = ["НИЯУ МИФИ"] * 8 + ["Другой ВУЗ"] * 2
@@ -104,9 +96,7 @@ async def create_users(session: AsyncSession) -> list[User]:
             role = "volunteer"
 
         university = random.choice(UNIVERSITIES)
-        faculty = (
-            random.choice(FACULTIES_MIFI) if university == "НИЯУ МИФИ" else "Не указан"
-        )
+        faculty = random.choice(FACULTIES_MIFI) if university == "НИЯУ МИФИ" else "Не указан"
         gender = random.choice(GENDERS)
 
         user = User(
@@ -188,24 +178,19 @@ async def create_registrations_and_donations(
     regs_to_create = []
     donations_to_create = []
     waivers_to_create = []
-    user_updates = {}
 
     for event in events:
         for user in users:
             if random.random() < REGISTRATION_CHANCE:
-                regs_to_create.append(
-                    EventRegistration(user_id=user.id, event_id=event.id)
-                )
+                regs_to_create.append(EventRegistration(user_id=user.id, event_id=event.id))
                 if not event.is_active and random.random() < DONATION_CHANCE:
                     donation_date = event.event_datetime.date()
-                    points_awarded = 0 # event.points_per_donation
                     donations_to_create.append(
                         Donation(
                             user_id=user.id,
                             event_id=event.id,
                             donation_date=donation_date,
                             donation_type=event.donation_type,
-                            points_awarded=points_awarded,
                         )
                     )
                     # user_updates[user.id] = (

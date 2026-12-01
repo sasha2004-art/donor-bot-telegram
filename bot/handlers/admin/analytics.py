@@ -1,13 +1,14 @@
 import datetime
-from aiogram import Router, F, types, Bot
+
+from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db import analytics_requests
 from bot.filters.role import RoleFilter
 from bot.keyboards import inline
-from bot.utils import analytics_service
 from bot.states.states import AdminAnalytics
+from bot.utils import analytics_service
 
 router = Router(name="admin_analytics")
 
@@ -36,9 +37,7 @@ async def show_main_kpi(callback: types.CallbackQuery, session: AsyncSession):
         event = kpi_data["next_event"]
         days_left = (event["date"] - datetime.datetime.now()).days
         text_parts.append(f"\n🔜 <b>Ближайшее мероприятие:</b> «{event['name']}»")
-        text_parts.append(
-            f"   - <b>Записано:</b> {event['registered']}/{event['limit']}"
-        )
+        text_parts.append(f"   - <b>Записано:</b> {event['registered']}/{event['limit']}")
         text_parts.append(f"   - <b>Осталось дней:</b> {days_left}")
     else:
         text_parts.append("\n❌ Нет запланированных мероприятий.")
@@ -56,9 +55,7 @@ async def show_main_kpi(callback: types.CallbackQuery, session: AsyncSession):
     # Если график создался, отправляем его отдельным сообщением
     if plot_image:
         await callback.message.answer_photo(
-            photo=types.BufferedInputFile(
-                plot_image.read(), filename="donations_plot.png"
-            )
+            photo=types.BufferedInputFile(plot_image.read(), filename="donations_plot.png")
         )
 
 
@@ -68,9 +65,7 @@ async def select_event_for_analysis(
 ):
     past_events = await analytics_requests.get_past_events_for_analysis(session)
     if not past_events:
-        await callback.answer(
-            "Еще не было ни одного прошедшего мероприятия.", show_alert=True
-        )
+        await callback.answer("Еще не было ни одного прошедшего мероприятия.", show_alert=True)
         return
 
     await callback.message.edit_text(
@@ -94,9 +89,7 @@ async def show_event_analysis(
     data = await analytics_requests.get_event_analysis_data(session, event_id)
 
     if not data:
-        await callback.message.edit_text(
-            "Не удалось найти данные по этому мероприятию."
-        )
+        await callback.message.edit_text("Не удалось найти данные по этому мероприятию.")
         return
 
     text = [
@@ -136,9 +129,7 @@ async def show_reports_menu(callback: types.CallbackQuery):
 
 
 @router.callback_query(F.data.startswith("report_"), RoleFilter("admin"))
-async def generate_report(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def generate_report(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     report_type = callback.data.split("_", 1)[1]
     report_titles = {
         "churn_donors": "Доноры-однодневки",
@@ -186,9 +177,7 @@ async def generate_report(
     report_lines.append(f"Отчет: {report_title}")
     report_lines.append("=" * (sum(col_widths.values()) + len(col_widths) * 3 - 1))
 
-    header_line = "  ".join(
-        h.ljust(col_widths[headers[i]]) for i, h in enumerate(pretty_headers)
-    )
+    header_line = "  ".join(h.ljust(col_widths[headers[i]]) for i, h in enumerate(pretty_headers))
     report_lines.append(header_line)
     report_lines.append("-" * len(header_line))
 

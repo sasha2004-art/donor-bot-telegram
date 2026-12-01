@@ -1,20 +1,20 @@
-import pytest
-from unittest.mock import AsyncMock, Mock
 import datetime
+from unittest.mock import AsyncMock, Mock
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+import pytest
 from aiogram import Bot, types
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import User, Event, MedicalWaiver, Feedback
-from bot.states.states import Registration, EventCreation, FeedbackSurvey
+from bot.db.models import Event, Feedback, MedicalWaiver, User
 from bot.handlers import common as common_handlers
+from bot.handlers import student as student_handlers
 from bot.handlers.admin import event_management
 from bot.handlers.admin import user_management as user_management_handlers
-from bot.handlers import student as student_handlers
 from bot.keyboards import inline
+from bot.states.states import EventCreation, FeedbackSurvey, Registration
 from bot.utils.text_messages import Text
 
 pytestmark = pytest.mark.asyncio
@@ -126,9 +126,7 @@ async def test_add_points_to_user(session: AsyncSession, mocker):
 '''
 
 
-async def test_user_receives_location_link_on_registration(
-    session: AsyncSession, mocker
-):
+async def test_user_receives_location_link_on_registration(session: AsyncSession, mocker):
     """
     Тестирует, что пользователь получает кликабельную ссылку на локацию
     в сообщении после успешной регистрации на мероприятие с координатами.
@@ -171,7 +169,9 @@ async def test_user_receives_location_link_on_registration(
     call_args = mock_callback_message.edit_text.call_args.kwargs
     sent_text = call_args["text"]
 
-    expected_link_part = f'href="https://yandex.ru/maps/?pt={event.longitude},{event.latitude}&z=18&l=map"'
+    expected_link_part = (
+        f'href="https://yandex.ru/maps/?pt={event.longitude},{event.latitude}&z=18&l=map"'
+    )
     assert expected_link_part in sent_text
 
     assert ">Москва, ул. Пушкина, д. Колотушкина</a>" in sent_text
@@ -279,9 +279,7 @@ async def test_feedback_survey_fsm_full_pass(session: AsyncSession, mocker):
     assert await state.get_state() == FeedbackSurvey.awaiting_other_suggestions
 
     # Шаг 5: Предложения (отвечаем текстом)
-    msg_suggestions = MockMessage(
-        text="Давать больше печенья", from_user_id=user.telegram_id
-    )
+    msg_suggestions = MockMessage(text="Давать больше печенья", from_user_id=user.telegram_id)
     await student_handlers.process_other_suggestions(msg_suggestions, state, session)
 
     # 3. Проверка
@@ -303,12 +301,8 @@ async def test_admin_can_view_feedback(session: AsyncSession):
     """
     Тестирует функцию просмотра отзывов администратором.
     """
-    admin = User(
-        phone_number="+0", telegram_id=100, full_name="Admin", university="TestUni"
-    )
-    user1 = User(
-        phone_number="+1", telegram_id=101, full_name="User One", university="TestUni"
-    )
+    admin = User(phone_number="+0", telegram_id=100, full_name="Admin", university="TestUni")
+    user1 = User(phone_number="+1", telegram_id=101, full_name="User One", university="TestUni")
     event = Event(
         name="Event With Feedback",
         event_datetime=datetime.datetime.now(),
@@ -320,9 +314,7 @@ async def test_admin_can_view_feedback(session: AsyncSession):
     session.add_all([admin, user1, event])
     await session.commit()
 
-    fb1 = Feedback(
-        user_id=user1.id, event_id=event.id, organization_score=10, what_liked="Всё"
-    )
+    fb1 = Feedback(user_id=user1.id, event_id=event.id, organization_score=10, what_liked="Всё")
     session.add(fb1)
     await session.commit()
 

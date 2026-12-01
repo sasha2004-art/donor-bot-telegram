@@ -1,10 +1,11 @@
+import datetime
+
 import pytest
 import pytest_asyncio
-import datetime
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from bot.db.models import Base, User, Event, EventRegistration, Donation, MedicalWaiver
-from bot.db.event_requests import check_registration_eligibility, add_event_registration
+from bot.db.event_requests import add_event_registration, check_registration_eligibility
+from bot.db.models import Base, Donation, Event, EventRegistration, MedicalWaiver, User
 from bot.db.models import Event as DbEvent  # Чтобы избежать конфликта имен
 
 # --- Настройка тестовой базы данных в памяти ---
@@ -77,9 +78,7 @@ async def test_successful_registration(db_session: AsyncSession, male_user: User
     db_session.add(event)
     await db_session.commit()
 
-    is_eligible, reason = await check_registration_eligibility(
-        db_session, male_user, event
-    )
+    is_eligible, reason = await check_registration_eligibility(db_session, male_user, event)
 
     assert is_eligible is True
     assert reason == "Все проверки пройдены."
@@ -118,9 +117,7 @@ async def test_blocked_by_potential_waiver(db_session: AsyncSession, male_user: 
 
     await add_event_registration(db_session, male_user.id, event_A.id)
 
-    is_eligible, reason = await check_registration_eligibility(
-        db_session, male_user, event_B
-    )
+    is_eligible, reason = await check_registration_eligibility(db_session, male_user, event_B)
 
     assert is_eligible is False
     assert "запланирована донация" in reason
@@ -160,17 +157,13 @@ async def test_not_blocked_if_waiver_ends(db_session: AsyncSession, male_user: U
 
     await add_event_registration(db_session, male_user.id, event_A.id)
 
-    is_eligible, reason = await check_registration_eligibility(
-        db_session, male_user, event_C
-    )
+    is_eligible, reason = await check_registration_eligibility(db_session, male_user, event_C)
 
     assert is_eligible is True
 
 
 @pytest.mark.asyncio
-async def test_blocked_by_yearly_limit_combined(
-    db_session: AsyncSession, female_user: User
-):
+async def test_blocked_by_yearly_limit_combined(db_session: AsyncSession, female_user: User):
     """
     Тест: Блокировка из-за годового лимита, учитывая прошлые и будущие донации.
     """
@@ -258,9 +251,7 @@ async def test_blocked_by_yearly_limit_combined(
 
 
 @pytest.mark.asyncio
-async def test_yearly_limit_not_blocked_by_other_type(
-    db_session: AsyncSession, male_user: User
-):
+async def test_yearly_limit_not_blocked_by_other_type(db_session: AsyncSession, male_user: User):
     """
     Тест: Годовой лимит не должен блокировать запись, если типы донаций разные.
     """
@@ -268,8 +259,7 @@ async def test_yearly_limit_not_blocked_by_other_type(
         db_session.add(
             Donation(
                 user_id=male_user.id,
-                donation_date=datetime.date.today()
-                - datetime.timedelta(days=30 * (i + 1)),
+                donation_date=datetime.date.today() - datetime.timedelta(days=30 * (i + 1)),
                 donation_type="plasma",
                 # points_awarded=10,
             )
@@ -290,8 +280,6 @@ async def test_yearly_limit_not_blocked_by_other_type(
     db_session.add(blood_event)
     await db_session.commit()
 
-    is_eligible, reason = await check_registration_eligibility(
-        db_session, male_user, blood_event
-    )
+    is_eligible, reason = await check_registration_eligibility(db_session, male_user, blood_event)
 
     assert is_eligible is True

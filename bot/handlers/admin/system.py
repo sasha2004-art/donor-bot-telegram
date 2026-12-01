@@ -1,16 +1,16 @@
+import datetime
 import io
 import logging
-import zipfile
-import datetime
+
 import pandas as pd
-from aiogram import Router, F, types, Bot
+from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext  # <-- ВОТ НУЖНЫЙ ИМПОРТ
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db import admin_requests, user_requests
-from bot.db.models import User
+from bot.db import admin_requests
 from bot.filters.role import RoleFilter
 from bot.states.states import DataImport
+from bot.utils.data_import import import_data_from_file
 from bot.utils.text_messages import Text
 
 router = Router(name="admin_system")
@@ -41,10 +41,7 @@ async def create_full_backup_xlsx(session: AsyncSession) -> io.BytesIO:
 
             df = pd.DataFrame(data_list)
             for col in df.columns:
-                if (
-                    pd.api.types.is_datetime64_any_dtype(df[col])
-                    and df[col].dt.tz is not None
-                ):
+                if pd.api.types.is_datetime64_any_dtype(df[col]) and df[col].dt.tz is not None:
                     df[col] = df[col].dt.tz_localize(None)
             for col in df.columns:
                 if not df[col].dropna().empty:
@@ -58,9 +55,7 @@ async def create_full_backup_xlsx(session: AsyncSession) -> io.BytesIO:
 
 
 @router.callback_query(F.data == "ma_export_data", RoleFilter("main_admin"))
-async def export_data_start(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def export_data_start(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     """
     Запускает процесс создания и отправки полного бэкапа в XLSX.
     """
@@ -75,9 +70,7 @@ async def export_data_start(
 
         await bot.send_document(
             chat_id=callback.from_user.id,
-            document=types.BufferedInputFile(
-                xlsx_archive_bytes.read(), filename=filename
-            ),
+            document=types.BufferedInputFile(xlsx_archive_bytes.read(), filename=filename),
             caption=Text.EXPORT_SUCCESSFUL,
         )
 
@@ -105,13 +98,8 @@ async def import_data_start(callback: types.CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "ma_import_old_db", RoleFilter("main_admin"))
 async def import_old_db_start(callback: types.CallbackQuery, state: FSMContext):
     await state.set_state(DataImport.awaiting_old_db_file)
-    await callback.message.edit_text(
-        "Отправьте .xlsx файл для импорта старой базы данных."
-    )
+    await callback.message.edit_text("Отправьте .xlsx файл для импорта старой базы данных.")
     await callback.answer()
-
-
-from bot.utils.data_import import import_data_from_file
 
 
 @router.message(DataImport.awaiting_old_db_file, F.document)

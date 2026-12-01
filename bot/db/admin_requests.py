@@ -2,25 +2,27 @@
 
 import datetime
 import logging  # <-- ДОБАВИТЬ ЭТУ СТРОКУ
-from sqlalchemy import select, update, or_, func, String, delete, distinct, extract
+import math
+
+from sqlalchemy import String, delete, distinct, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
-from .models import (
-    User,
-    Event,
-    EventRegistration,
-    Donation,
-    MedicalWaiver,
-    UserBlock,
-    BloodCenter,
-)
-from .models import Feedback
+
 from .event_requests import (
-    find_specific_registration,
     add_event_registration,
     confirm_donation_transaction,
+    find_specific_registration,
 )
-import math
+from .models import (
+    BloodCenter,
+    Donation,
+    Event,
+    EventRegistration,
+    Feedback,
+    MedicalWaiver,
+    User,
+    UserBlock,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,17 +63,13 @@ async def get_users_page(
     return items, total_pages
 
 
-async def update_user_field(
-    session: AsyncSession, user_id: int, field_name: str, new_value: any
-):
+async def update_user_field(session: AsyncSession, user_id: int, field_name: str, new_value: any):
     """
     Универсально обновляет поле для указанного пользователя.
     ВАЖНО: Эта функция больше не коммитит транзакцию.
     """
     if not hasattr(User, field_name):
-        logger.error(
-            f"Attempted to update a non-existent field '{field_name}' for User."
-        )
+        logger.error(f"Attempted to update a non-existent field '{field_name}' for User.")
         return
 
     stmt = update(User).where(User.id == user_id).values({field_name: new_value})
@@ -102,7 +100,7 @@ async def change_user_role(session: AsyncSession, user_id: int, new_role: str):
     await session.commit()
 
 
-'''
+"""
 async def add_points_to_user(
     session: AsyncSession, user_id: int, points: int, reason: str
 ):
@@ -110,15 +108,13 @@ async def add_points_to_user(
     user.points += points
     # log: # Здесь можно добавить логирование этой операции в отдельную таблицу
     await session.commit()
-'''
+"""
 
 
 async def block_user(session: AsyncSession, user_id: int, admin_id: int, reason: str):
     user = await session.get(User, user_id)
     user.is_blocked = True
-    block_record = UserBlock(
-        user_id=user_id, admin_id=admin_id, reason=reason, is_active=True
-    )
+    block_record = UserBlock(user_id=user_id, admin_id=admin_id, reason=reason, is_active=True)
     session.add(block_record)
     # log: # Можно добавить логирование блокировки
     await session.commit()
@@ -148,9 +144,7 @@ async def create_event(session: AsyncSession, data: dict) -> Event:
     return event
 
 
-async def update_event_field(
-    session: AsyncSession, event_id: int, field_name: str, new_value: any
-):
+async def update_event_field(session: AsyncSession, event_id: int, field_name: str, new_value: any):
     if not hasattr(Event, field_name):
         return
     stmt = update(Event).where(Event.id == event_id).values({field_name: new_value})
@@ -171,13 +165,11 @@ async def create_blood_center(session: AsyncSession, name: str) -> BloodCenter:
     return blood_center
 
 
-async def get_blood_center_by_id(
-    session: AsyncSession, blood_center_id: int
-) -> BloodCenter | None:
+async def get_blood_center_by_id(session: AsyncSession, blood_center_id: int) -> BloodCenter | None:
     return await session.get(BloodCenter, blood_center_id)
 
 
-'''
+"""
 # --- Merch Management ---
 async def create_merch_item(session: AsyncSession, data: dict) -> MerchItem:
     item = MerchItem(**data)
@@ -199,7 +191,7 @@ async def complete_order(session: AsyncSession, order_id: int, admin_id: int):
         order.completion_date = datetime.datetime.now()
         # log: # Можно добавить логирование подтверждения заказа
         await session.commit()
-'''
+"""
 
 
 # --- Manual Waiver ---
@@ -234,9 +226,7 @@ async def get_all_donations(session: AsyncSession) -> list:
 
 
 # --- Main Admin Setup ---
-async def create_main_admin(
-    session: AsyncSession, tg_id: int, tg_username: str, full_name: str
-):
+async def create_main_admin(session: AsyncSession, tg_id: int, tg_username: str, full_name: str):
     new_admin = User(
         phone_number=f"admin_{tg_id}",
         telegram_id=tg_id,
@@ -261,9 +251,7 @@ async def update_main_admin_data(
 
 
 async def get_event_registrations_count(session: AsyncSession, event_id: int) -> int:
-    stmt = select(func.count(EventRegistration.id)).where(
-        EventRegistration.event_id == event_id
-    )
+    stmt = select(func.count(EventRegistration.id)).where(EventRegistration.event_id == event_id)
     result = await session.execute(stmt)
     return result.scalar_one()
 
@@ -287,7 +275,7 @@ async def deactivate_event(session: AsyncSession, event_id: int):
     await session.commit()
 
 
-'''
+"""
 async def get_all_merch_items(session: AsyncSession) -> list[MerchItem]:
     stmt = select(MerchItem).order_by(MerchItem.id)
     result = await session.execute(stmt)
@@ -316,7 +304,7 @@ async def delete_merch_item_by_id(session: AsyncSession, item_id: int):
     if item:
         await session.delete(item)
         await session.commit()
-'''
+"""
 
 
 # --- Export Functions ---
@@ -324,13 +312,9 @@ async def get_all_data_for_export(session: AsyncSession) -> dict:
     data_to_export = {
         "users": (await session.execute(select(User))).scalars().all(),
         "events": (await session.execute(select(Event))).scalars().all(),
-        "event_registrations": (await session.execute(select(EventRegistration)))
-        .scalars()
-        .all(),
+        "event_registrations": (await session.execute(select(EventRegistration))).scalars().all(),
         "donations": (await session.execute(select(Donation))).scalars().all(),
-        "medical_waivers": (await session.execute(select(MedicalWaiver)))
-        .scalars()
-        .all(),
+        "medical_waivers": (await session.execute(select(MedicalWaiver))).scalars().all(),
         # "merch_items": (await session.execute(select(MerchItem))).scalars().all(),
         # "merch_orders": (await session.execute(select(MerchOrder))).scalars().all(),
         "user_blocks": (await session.execute(select(UserBlock))).scalars().all(),
@@ -338,9 +322,7 @@ async def get_all_data_for_export(session: AsyncSession) -> dict:
     return data_to_export
 
 
-async def toggle_event_registration_status(
-    session: AsyncSession, event_id: int
-) -> bool:
+async def toggle_event_registration_status(session: AsyncSession, event_id: int) -> bool:
     """Переключает статус регистрации на мероприятие (открыта/закрыта)."""
     event = await session.get(Event, event_id)
     if not event:
@@ -350,9 +332,7 @@ async def toggle_event_registration_status(
     return event.registration_is_open
 
 
-async def get_user_registrations(
-    session: AsyncSession, user_id: int
-) -> list[EventRegistration]:
+async def get_user_registrations(session: AsyncSession, user_id: int) -> list[EventRegistration]:
     """Получает все активные регистрации пользователя на будущие мероприятия."""
     stmt = (
         select(EventRegistration)
@@ -401,9 +381,7 @@ async def manually_register_user(
     return True, f"Пользователь {user.full_name} успешно записан на {event.name}."
 
 
-async def get_all_user_active_waivers(
-    session: AsyncSession, user_id: int
-) -> list[MedicalWaiver]:
+async def get_all_user_active_waivers(session: AsyncSession, user_id: int) -> list[MedicalWaiver]:
     """Получает ВСЕ активные медотводы пользователя (и системные, и личные)."""
     stmt = (
         select(MedicalWaiver)
@@ -425,9 +403,7 @@ async def force_delete_waiver(session: AsyncSession, waiver_id: int) -> bool:
     return result.rowcount > 0
 
 
-async def get_feedback_for_event(
-    session: AsyncSession, event_id: int
-) -> list[Feedback]:
+async def get_feedback_for_event(session: AsyncSession, event_id: int) -> list[Feedback]:
     stmt = (
         select(Feedback)
         .options(joinedload(Feedback.user))
@@ -447,11 +423,7 @@ async def get_distinct_universities(session: AsyncSession) -> list[str]:
 
 async def get_distinct_faculties(session: AsyncSession) -> list[str]:
     """Возвращает список уникальных названий факультетов из таблицы users, исключая NULL."""
-    stmt = (
-        select(distinct(User.faculty))
-        .where(User.faculty.is_not(None))
-        .order_by(User.faculty)
-    )
+    stmt = select(distinct(User.faculty)).where(User.faculty.is_not(None)).order_by(User.faculty)
     result = await session.execute(stmt)
     return result.scalars().all()
 

@@ -1,17 +1,18 @@
 import datetime
 from typing import List
+
 from sqlalchemy import (
-    String,
+    JSON,
     BigInteger,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
     ForeignKey,
     Integer,
-    Boolean,
-    DateTime,
-    Date,
+    String,
     Text,
     func,
-    Float,
-    JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -23,15 +24,9 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
-    phone_number: Mapped[str] = mapped_column(
-        String(20), unique=True, nullable=False, index=True
-    )
-    telegram_id: Mapped[int] = mapped_column(
-        BigInteger, unique=True, nullable=False, index=True
-    )
-    telegram_username: Mapped[str] = mapped_column(
-        String(255), nullable=True, index=True
-    )
+    phone_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False, index=True)
+    telegram_username: Mapped[str] = mapped_column(String(255), nullable=True, index=True)
     full_name: Mapped[str] = mapped_column(String(255), index=True)
     university: Mapped[str] = mapped_column(String(100), nullable=True, index=True)
     faculty: Mapped[str] = mapped_column(String(100), nullable=True)
@@ -43,15 +38,9 @@ class User(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    category: Mapped[str] = mapped_column(
-        String(50), default="student", server_default="student"
-    )
-    is_dkm_donor: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default="f"
-    )
-    consent_given: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default="f"
-    )
+    category: Mapped[str] = mapped_column(String(50), default="student", server_default="student")
+    is_dkm_donor: Mapped[bool] = mapped_column(Boolean, default=False, server_default="f")
+    consent_given: Mapped[bool] = mapped_column(Boolean, default=False, server_default="f")
     graduation_year: Mapped[int] = mapped_column(Integer, nullable=True)
 
     donations: Mapped[List["Donation"]] = relationship(back_populates="user")
@@ -74,9 +63,7 @@ class Event(Base):
     name: Mapped[str] = mapped_column(String(255))
     event_datetime: Mapped[datetime.datetime] = mapped_column(DateTime)
     location: Mapped[str] = mapped_column(Text)
-    blood_center_id: Mapped[int] = mapped_column(
-        ForeignKey("blood_centers.id"), nullable=True
-    )
+    blood_center_id: Mapped[int] = mapped_column(ForeignKey("blood_centers.id"), nullable=True)
 
     latitude: Mapped[float] = mapped_column(Float, nullable=True)
     longitude: Mapped[float] = mapped_column(Float, nullable=True)
@@ -84,14 +71,10 @@ class Event(Base):
     # points_per_donation: Mapped[int] = mapped_column(Integer)
     participant_limit: Mapped[int] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    registration_is_open: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default="t"
-    )
+    registration_is_open: Mapped[bool] = mapped_column(Boolean, default=True, server_default="t")
 
     blood_center: Mapped["BloodCenter"] = relationship(back_populates="events")
-    registrations: Mapped[List["EventRegistration"]] = relationship(
-        back_populates="event"
-    )
+    registrations: Mapped[List["EventRegistration"]] = relationship(back_populates="event")
     feedbacks: Mapped[List["Feedback"]] = relationship(back_populates="event")
 
 
@@ -116,9 +99,7 @@ class Donation(Base):
     __tablename__ = "donations"
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    event_id: Mapped[int] = mapped_column(
-        ForeignKey("events.id"), nullable=True, index=True
-    )
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), nullable=True, index=True)
     donation_date: Mapped[datetime.date] = mapped_column(Date)
     donation_type: Mapped[str] = mapped_column(String(50))
     # points_awarded: Mapped[int] = mapped_column(Integer)
@@ -164,7 +145,7 @@ class MedicalWaiver(Base):
     user: Mapped["User"] = relationship(back_populates="waivers")
 
 
-'''
+"""
 class MerchItem(Base):
     __tablename__ = 'merch_items'
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -189,7 +170,7 @@ class MerchOrder(Base):
     user: Mapped["User"] = relationship(foreign_keys=[user_id], back_populates="orders")
     item: Mapped["MerchItem"] = relationship(back_populates="orders")
     completed_by_admin: Mapped["User"] = relationship(foreign_keys=[completed_by_admin_id])
-'''
+"""
 
 
 class UserBlock(Base):
@@ -206,9 +187,7 @@ class UserBlock(Base):
     blocked_user: Mapped["User"] = relationship(
         foreign_keys=[user_id], back_populates="blocks_received"
     )
-    admin: Mapped["User"] = relationship(
-        foreign_keys=[admin_id], back_populates="blocks_given"
-    )
+    admin: Mapped["User"] = relationship(foreign_keys=[admin_id], back_populates="blocks_given")
 
 
 class Survey(Base):
@@ -226,9 +205,7 @@ class Survey(Base):
     health_issues_last_month: Mapped[str] = mapped_column(String(50), nullable=True)
 
     # Новые вопросы из требований
-    symptoms: Mapped[str] = mapped_column(
-        String(50), nullable=True
-    )  # ОРВИ, ангина, грипп
+    symptoms: Mapped[str] = mapped_column(String(50), nullable=True)  # ОРВИ, ангина, грипп
     pressure: Mapped[str] = mapped_column(String(50), nullable=True)
     hemoglobin_level: Mapped[str] = mapped_column(String(50), nullable=True)
 
@@ -279,17 +256,11 @@ class Question(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    answered_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    answered_by_admin_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"), nullable=True
-    )
+    answered_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_by_admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     user: Mapped["User"] = relationship(foreign_keys=[user_id])
-    answered_by_admin: Mapped["User"] = relationship(
-        foreign_keys=[answered_by_admin_id]
-    )
+    answered_by_admin: Mapped["User"] = relationship(foreign_keys=[answered_by_admin_id])
 
 
 class NoShowReport(Base):

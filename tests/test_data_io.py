@@ -1,13 +1,14 @@
-import pytest
-import pandas as pd
 import io
 from datetime import date
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
+import pandas as pd
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db.models import Donation, User
 from bot.handlers.admin.system import create_full_backup_xlsx
 from bot.utils.data_import import import_data_from_file
-from bot.db.models import User, Donation
 
 pytestmark = pytest.mark.asyncio
 
@@ -23,14 +24,14 @@ async def test_create_full_backup_xlsx(session: AsyncSession):
         telegram_id=1,
         full_name="User Export",
         university="Test",
-        #points=50,
+        # points=50,
     )
     donation1 = Donation(
         id=1,
         user_id=1,
         donation_date=date(2024, 1, 1),
         donation_type="test",
-        #points_awarded=50,
+        # points_awarded=50,
     )
     session.add_all([user1, donation1])
     await session.commit()

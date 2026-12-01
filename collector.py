@@ -25,7 +25,7 @@ EXCLUDE_DIRS = {
     "redis_volume",
     "logs",
     "media",  # Добавлено для примера
-    "static/admin", # Добавлено для примера
+    "static/admin",  # Добавлено для примера
     "mypy_cache",
     ".mypy_cache",
     ".pytest_cache",
@@ -68,7 +68,6 @@ INCLUDE_EXTENSIONS = {
 # Имена файлов, которые нужно включить, даже если их расширение не в списке
 INCLUDE_FILENAMES = {
     "Dockerfile",
-    ".env",
     ".gitignore",
     "requirements.txt",
     "requirements-dev.txt",
@@ -90,6 +89,19 @@ FRONTEND_WHITELIST_PATHS = {
 
 # Ограничение на максимальный размер файла для включения (в байтах)
 MAX_FILE_SIZE = 1 * 1024 * 1024  # 1 MB
+
+# Файлы с секретами и персональными данными: никогда не попадают в выгрузку,
+# даже если попали в белый список расширений.
+SECRET_PATTERNS = (".env", ".session", ".db", ".sqlite", ".xlsx", ".csv", ".pem", ".key")
+
+
+def is_secret_file(filename: str) -> bool:
+    """True, если файл похож на хранилище секретов или персональных данных."""
+    lower = filename.lower()
+    if lower.endswith(".env.example"):
+        return False
+    return any(pattern in lower for pattern in SECRET_PATTERNS)
+
 
 # --- КОНЕЦ НАСТРОЕК ---
 
@@ -114,23 +126,23 @@ def generate_tree_structure_optimized(root_dir: str) -> str:
     abs_root_dir = os.path.abspath(root_dir)
     root_name = os.path.basename(abs_root_dir)
     tree_lines = [f"{root_name}/"]
-    
+
     # Используем os.walk для эффективного обхода
     for root, dirs, files in os.walk(abs_root_dir, topdown=True):
         # Исключаем директории "на лету", чтобы os.walk в них не заходил
         dirs[:] = [d for d in sorted(dirs) if d not in EXCLUDE_DIRS]
-        files = [f for f in sorted(files) if f not in EXCLUDE_FILES]
-        
-        level = root.replace(abs_root_dir, '').count(os.sep)
-        indent = '│   ' * level
-        
+        files = [f for f in sorted(files) if f not in EXCLUDE_FILES and not is_secret_file(f)]
+
+        level = root.replace(abs_root_dir, "").count(os.sep)
+        indent = "│   " * level
+
         # Объединяем и сортируем для корректного отображения
         items_to_process = dirs + files
-        
+
         for i, name in enumerate(items_to_process):
             connector = "└── " if i == len(items_to_process) - 1 else "├── "
             path = os.path.join(root, name)
-            
+
             # Добавляем слэш для директорий
             suffix = "/" if os.path.isdir(path) else ""
             tree_lines.append(f"{indent}{connector}{name}{suffix}")
@@ -150,7 +162,7 @@ def collect_project_files_content() -> str:
         dirs[:] = [d for d in sorted(dirs) if d not in EXCLUDE_DIRS]
 
         for file in sorted(files):
-            if file in EXCLUDE_FILES:
+            if file in EXCLUDE_FILES or is_secret_file(file):
                 continue
 
             file_path = os.path.join(root, file)

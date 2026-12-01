@@ -1,18 +1,17 @@
 # ФАЙЛ: tests/test_survey_logic.py
 
-import pytest
 import datetime
 from unittest.mock import AsyncMock, Mock
 
-from sqlalchemy.ext.asyncio import AsyncSession
+import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from bot.db.models import MedicalWaiver, Survey, User, UserBlock
 
 # Мы тестируем process_survey_rules из main, так что импортируем оттуда
-from main import process_survey_rules, SurveyAnswers
-
 # А вот submit_survey_logic мы теперь тестируем по-новому
-from main import submit_survey_logic, SurveyPayload
-from bot.db.models import User, Survey, MedicalWaiver, UserBlock
+from main import SurveyAnswers, SurveyPayload, process_survey_rules, submit_survey_logic
 
 # Маркируем все тесты в этом файле для pytest-asyncio
 pytestmark = pytest.mark.asyncio
@@ -121,9 +120,7 @@ async def test_process_survey_rules(
 # --- Тесты 2: Проверка логики submit_survey_logic ---
 
 
-async def create_test_user(
-    session: AsyncSession, tg_id=123, is_blocked=False, gender="male"
-):
+async def create_test_user(session: AsyncSession, tg_id=123, is_blocked=False, gender="male"):
     """Вспомогательная функция для создания тестового пользователя."""
     user = User(
         phone_number=f"+{tg_id}",
@@ -146,9 +143,7 @@ async def test_api_submit_survey_ok(session: AsyncSession):
 
     # Мокаем валидатор, чтобы не проверять хеши в этом юнит-тесте
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(
-            "main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id}
-        )
+        m.setattr("main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id})
 
         # Вызываем логику и получаем результат
         chat_id, text, markup = await submit_survey_logic(session, payload)
@@ -167,9 +162,7 @@ async def test_api_submit_survey_ok(session: AsyncSession):
     # Проверяем, что функция вернула правильные данные для отправки
     assert chat_id == user.telegram_id
     assert "Противопоказаний не найдено" in text
-    assert (
-        "мероприятий для записи сейчас нет" in text
-    )  # т.к. мероприятий мы не создавали
+    assert "мероприятий для записи сейчас нет" in text  # т.к. мероприятий мы не создавали
     assert markup is None  # Клавиатуры нет, т.к. нет мероприятий
 
 
@@ -182,9 +175,7 @@ async def test_api_submit_survey_temp_waiver(session: AsyncSession):
     payload = SurveyPayload(survey_data=answers, auth_string="valid_auth_string")
 
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(
-            "main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id}
-        )
+        m.setattr("main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id})
         chat_id, text, markup = await submit_survey_logic(session, payload)
 
     # Проверяем, что создался медотвод на 30 дней
@@ -210,9 +201,7 @@ async def test_api_submit_survey_perm_waiver_is_now_temp(session: AsyncSession):
     payload = SurveyPayload(survey_data=answers, auth_string="valid_auth_string")
 
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(
-            "main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id}
-        )
+        m.setattr("main.validate_telegram_data", lambda auth_data: {"id": user.telegram_id})
         chat_id, text, markup = await submit_survey_logic(session, payload)
 
     # Проверяем, что НЕ создалась запись о блокировке

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # libzbar0 нужен pyzbar для распознавания QR-кодов донаций
+      - name: Системные зависимости
+        run: sudo apt-get update && sudo apt-get install -y libzbar0
+
+      - name: Установка зависимостей
+        run: pip install -r requirements-dev.txt
+
+      - name: Линтер
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Тесты
+        run: pytest -q

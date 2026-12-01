@@ -1,7 +1,8 @@
 import io
+
 import matplotlib.pyplot as plt
-import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from bot.db import analytics_requests
 
 

@@ -1,5 +1,6 @@
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from .models import InfoText
 
 
@@ -17,10 +18,6 @@ async def get_all_info_sections(session: AsyncSession) -> list[InfoText]:
 
 async def update_info_text(session: AsyncSession, section_key: str, new_text: str):
     """Обновляет текст инфо-раздела."""
-    stmt = (
-        update(InfoText)
-        .where(InfoText.section_key == section_key)
-        .values(section_text=new_text)
-    )
+    stmt = update(InfoText).where(InfoText.section_key == section_key).values(section_text=new_text)
     await session.execute(stmt)
     await session.commit()

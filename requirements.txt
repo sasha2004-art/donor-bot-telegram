@@ -1,33 +1,35 @@
+# --- Telegram / bot ---
 aiogram==3.4.1
 aiogram[redis]==3.4.1
-redis==5.0.1
+
+# --- Хранилища ---
 sqlalchemy[asyncio]==2.0.27
 asyncpg==0.29.0
-python-dotenv==1.0.1
-qrcode[pil]==7.4.2
-pyzbar==0.1.9
-pillow==10.3.0
-apscheduler==3.10.4
-alembic==1.13.1
-pydantic-settings==2.2.1
-ics==0.7.2
 greenlet==3.0.3
-aiohttp==3.9.5
-aiosignal==1.3.1
-attrs==23.2.0
-frozenlist==1.4.1
-multidict==6.0.5
-yarl==1.9.4
-pytz
+redis==5.0.1
+alembic==1.13.1
+
+# --- Конфигурация ---
+pydantic-settings==2.2.1
+python-dotenv==1.0.1
+
+# --- Web (FastAPI + Telegram Web App) ---
 fastapi==0.111.1
 uvicorn[standard]==0.29.0
-python-jose[cryptography]==3.4.0
-python-multipart==0.0.18 
-matplotlib==3.8.4 
+aiohttp==3.9.5
+
+# --- Планировщик / календарь ---
+apscheduler==3.10.4
+ics==0.7.2
+pytz
+
+# --- QR-коды донаций ---
+qrcode[pil]==7.4.2
+pillow==10.3.0
+pyzbar==0.1.9
+
+# --- Отчёты и импорт данных (XLSX) ---
 pandas==2.2.2
 openpyxl==3.1.2
+matplotlib==3.8.4
 httpx==0.27.0
-pytest
-pytest-asyncio
-aiosqlite
-pytest-mock

@@ -1,20 +1,20 @@
-from aiogram import Router, F, types
+from aiogram import F, Router, types
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.filters.role import RoleFilter
 from bot.db import user_requests
+from bot.filters.role import RoleFilter
 from bot.keyboards import inline
 from bot.utils.text_messages import Text
 
-from .user_management import router as user_management_router
+from .analytics import router as analytics_router
 from .event_management import router as event_management_router
+from .info_management import router as info_management_router
 
 # from .merch_management import router as merch_management_router
 from .mailing import router as mailing_router
-from .system import router as system_router
-from .analytics import router as analytics_router
-from .info_management import router as info_management_router
 from .qa_management import router as qa_management_router
+from .system import router as system_router
+from .user_management import router as user_management_router
 
 admin_router = Router(name="admin")
 
@@ -51,7 +51,6 @@ async def show_admin_panel(callback: types.CallbackQuery, session: AsyncSession)
 
 @admin_router.callback_query(F.data == "admin_manage_events")
 async def manage_events_panel_test(callback: types.CallbackQuery):
-
     await callback.message.edit_text(
         Text.ADMIN_EVENTS_HEADER,
         reply_markup=inline.get_events_management_keyboard(),

@@ -1,24 +1,25 @@
 # ФАЙЛ: bot/handlers/admin/user_management.py
 
-import logging
 import datetime
-from aiogram import Router, F, types, Bot
+import logging
+
+from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.utils.markdown import hbold, hcode
+from aiogram.utils.markdown import hbold
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db import admin_requests, user_requests, event_requests
+from bot.db import admin_requests, event_requests, user_requests
 from bot.filters.role import RoleFilter
+from bot.keyboards import inline
 from bot.states.states import (
+    AdminAddUser,
+    BlockUser,
     # PointsChange,
     ManualWaiver,
-    UserSearch,
-    BlockUser,
-    AdminAddUser,
     UserEditing,
+    UserSearch,
 )
-from bot.keyboards import inline
 from bot.utils.text_messages import Text
 
 router = Router(name="admin_user_management")
@@ -70,9 +71,7 @@ async def show_users_list(callback: types.CallbackQuery, session: AsyncSession):
     for row in pagination_keyboard.inline_keyboard:
         builder.row(*row)
 
-    await callback.message.edit_text(
-        text, reply_markup=builder.as_markup(), parse_mode="HTML"
-    )
+    await callback.message.edit_text(text, reply_markup=builder.as_markup(), parse_mode="HTML")
     await callback.answer()
 
 
@@ -87,9 +86,7 @@ async def search_user_start(callback: types.CallbackQuery, state: FSMContext):
 
 
 @router.message(UserSearch.awaiting_query)
-async def process_user_search(
-    message: types.Message, state: FSMContext, session: AsyncSession
-):
+async def process_user_search(message: types.Message, state: FSMContext, session: AsyncSession):
     """Ищет пользователей по запросу и выводит результат."""
     await state.clear()
     query = message.text
@@ -110,9 +107,7 @@ async def process_user_search(
                 text=f"👤 {user.full_name}", callback_data=f"admin_show_user_{user.id}"
             )
         )
-    builder.row(
-        types.InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_users")
-    )
+    builder.row(types.InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_users"))
 
     await message.answer(text, reply_markup=builder.as_markup(), parse_mode="HTML")
 
@@ -161,7 +156,7 @@ async def show_single_user_card(callback: types.CallbackQuery, session: AsyncSes
     await callback.answer()
 
 
-'''
+"""
 # --- +/- Баллы (FSM) ---
 @router.callback_query(F.data.startswith("admin_points_"), RoleFilter("admin"))
 async def change_points_start(callback: types.CallbackQuery, state: FSMContext):
@@ -217,58 +212,40 @@ async def change_points_reason(
         )
     except Exception as e:
         logger.error(f"Failed to notify user {user_id} about points change: {e}")
-'''
+"""
 
 
 # --- Ручное управление ролями ---
-@router.callback_query(
-    F.data.startswith("admin_promote_volunteer_"), RoleFilter("admin")
-)
-async def promote_to_volunteer(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+@router.callback_query(F.data.startswith("admin_promote_volunteer_"), RoleFilter("admin"))
+async def promote_to_volunteer(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     user_id = int(callback.data.split("_")[-1])
     await admin_requests.change_user_role(session, user_id, "volunteer")
     await session.commit()
     user = await user_requests.get_user_by_id(session, user_id)
-    await callback.answer(
-        Text.USER_PROMOTED_VOLUNTEER.format(name=user.full_name), show_alert=True
-    )
+    await callback.answer(Text.USER_PROMOTED_VOLUNTEER.format(name=user.full_name), show_alert=True)
     try:
-        await bot.send_message(
-            chat_id=user.telegram_id, text=Text.USER_PROMOTED_VOLUNTEER_NOTIFY
-        )
+        await bot.send_message(chat_id=user.telegram_id, text=Text.USER_PROMOTED_VOLUNTEER_NOTIFY)
     except Exception as e:
         logger.error(f"Failed to notify user {user.id} about promotion: {e}")
     await show_single_user_card(callback, session)
 
 
-@router.callback_query(
-    F.data.startswith("admin_demote_volunteer_"), RoleFilter("admin")
-)
-async def demote_from_volunteer(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+@router.callback_query(F.data.startswith("admin_demote_volunteer_"), RoleFilter("admin"))
+async def demote_from_volunteer(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     user_id = int(callback.data.split("_")[-1])
     await admin_requests.change_user_role(session, user_id, "student")
     await session.commit()
     user = await user_requests.get_user_by_id(session, user_id)
-    await callback.answer(
-        Text.USER_DEMOTED_VOLUNTEER.format(name=user.full_name), show_alert=True
-    )
+    await callback.answer(Text.USER_DEMOTED_VOLUNTEER.format(name=user.full_name), show_alert=True)
     try:
-        await bot.send_message(
-            chat_id=user.telegram_id, text=Text.USER_DEMOTED_VOLUNTEER_NOTIFY
-        )
+        await bot.send_message(chat_id=user.telegram_id, text=Text.USER_DEMOTED_VOLUNTEER_NOTIFY)
     except Exception as e:
         logger.error(f"Failed to notify user {user.id} about demotion: {e}")
     await show_single_user_card(callback, session)
 
 
 @router.callback_query(F.data.startswith("ma_promote_admin_"), RoleFilter("main_admin"))
-async def promote_to_admin(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def promote_to_admin(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     target_user_id = int(callback.data.split("_")[-1])
     await admin_requests.change_user_role(session, target_user_id, "admin")
     await session.commit()
@@ -281,16 +258,12 @@ async def promote_to_admin(
             chat_id=target_user.telegram_id, text=Text.USER_PROMOTED_ADMIN_NOTIFY
         )
     except Exception as e:
-        logger.error(
-            f"Failed to notify user {target_user.id} about admin promotion: {e}"
-        )
+        logger.error(f"Failed to notify user {target_user.id} about admin promotion: {e}")
     await show_single_user_card(callback, session)
 
 
 @router.callback_query(F.data.startswith("ma_demote_admin_"), RoleFilter("main_admin"))
-async def demote_from_admin(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def demote_from_admin(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     target_user_id = int(callback.data.split("_")[-1])
     await admin_requests.change_user_role(session, target_user_id, "student")
     await session.commit()
@@ -299,13 +272,9 @@ async def demote_from_admin(
         Text.USER_DEMOTED_ADMIN.format(name=target_user.full_name), show_alert=True
     )
     try:
-        await bot.send_message(
-            chat_id=target_user.telegram_id, text=Text.USER_DEMOTED_ADMIN_NOTIFY
-        )
+        await bot.send_message(chat_id=target_user.telegram_id, text=Text.USER_DEMOTED_ADMIN_NOTIFY)
     except Exception as e:
-        logger.error(
-            f"Failed to notify user {target_user.id} about admin demotion: {e}"
-        )
+        logger.error(f"Failed to notify user {target_user.id} about admin demotion: {e}")
     await show_single_user_card(callback, session)
 
 
@@ -358,9 +327,7 @@ async def process_block_reason(
 
 
 @router.callback_query(F.data.startswith("ma_unblock_user_"), RoleFilter("main_admin"))
-async def unblock_user_from_card(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def unblock_user_from_card(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     target_user_id = int(callback.data.split("_")[-1])
     await admin_requests.unblock_user(session, target_user_id)
     await session.commit()
@@ -373,21 +340,15 @@ async def unblock_user_from_card(
         Text.USER_UNBLOCKED_SUCCESS.format(name=target_user.full_name), show_alert=True
     )
     try:
-        await bot.send_message(
-            chat_id=target_user.telegram_id, text=Text.USER_UNBLOCKED_NOTIFY
-        )
+        await bot.send_message(chat_id=target_user.telegram_id, text=Text.USER_UNBLOCKED_NOTIFY)
     except Exception as e:
         logger.error(f"Failed to notify user {target_user.id} about unblock: {e}")
     await show_single_user_card(callback, session)
 
 
 # --- Ручное управление регистрациями ---
-@router.callback_query(
-    F.data.startswith("admin_manage_user_regs_"), RoleFilter("admin")
-)
-async def manage_user_registrations_menu(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+@router.callback_query(F.data.startswith("admin_manage_user_regs_"), RoleFilter("admin"))
+async def manage_user_registrations_menu(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
     user = await user_requests.get_user_by_id(session, user_id)
     if not user:
@@ -403,9 +364,7 @@ async def manage_user_registrations_menu(
 
 
 @router.callback_query(F.data.startswith("admin_reg_start_"), RoleFilter("admin"))
-async def show_events_for_manual_registration(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def show_events_for_manual_registration(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
     events = await event_requests.get_upcoming_events(session)
     if not events:
@@ -414,9 +373,7 @@ async def show_events_for_manual_registration(
 
     await callback.message.edit_text(
         Text.MANUAL_REG_CHOOSE_EVENT,
-        reply_markup=inline.get_events_for_manual_registration_keyboard(
-            user_id, events
-        ),
+        reply_markup=inline.get_events_for_manual_registration_keyboard(user_id, events),
     )
     await callback.answer()
 
@@ -447,12 +404,8 @@ async def confirm_manual_registration(
                 parse_mode="HTML",
             )
         except Exception as e:
-            logger.error(
-                f"Failed to notify user {user_id} about manual registration: {e}"
-            )
-            await callback.message.answer(
-                Text.NOTIFY_USER_FAILED.format(name=user.full_name)
-            )
+            logger.error(f"Failed to notify user {user_id} about manual registration: {e}")
+            await callback.message.answer(Text.NOTIFY_USER_FAILED.format(name=user.full_name))
     else:
         await session.rollback()
 
@@ -467,9 +420,7 @@ async def confirm_manual_registration(
 
 
 @router.callback_query(F.data.startswith("admin_cancel_start_"), RoleFilter("admin"))
-async def show_registrations_for_cancellation(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def show_registrations_for_cancellation(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
     registrations = await admin_requests.get_user_registrations(session, user_id)
 
@@ -479,9 +430,7 @@ async def show_registrations_for_cancellation(
 
     await callback.message.edit_text(
         Text.MANUAL_CANCEL_CHOOSE_REG,
-        reply_markup=inline.get_registrations_for_cancellation_keyboard(
-            user_id, registrations
-        ),
+        reply_markup=inline.get_registrations_for_cancellation_keyboard(user_id, registrations),
     )
     await callback.answer()
 
@@ -503,9 +452,7 @@ async def confirm_manual_cancellation(
     if success:
         await session.commit()
         await callback.answer(
-            Text.MANUAL_CANCEL_SUCCESS.format(
-                name=user.full_name, event_name=event.name
-            ),
+            Text.MANUAL_CANCEL_SUCCESS.format(name=user.full_name, event_name=event.name),
             show_alert=True,
         )
         try:
@@ -515,12 +462,8 @@ async def confirm_manual_cancellation(
                 parse_mode="HTML",
             )
         except Exception as e:
-            logger.error(
-                f"Failed to notify user {user_id} about manual cancellation: {e}"
-            )
-            await callback.message.answer(
-                Text.NOTIFY_USER_FAILED.format(name=user.full_name)
-            )
+            logger.error(f"Failed to notify user {user_id} about manual cancellation: {e}")
+            await callback.message.answer(Text.NOTIFY_USER_FAILED.format(name=user.full_name))
     else:
         await session.rollback()
         await callback.answer(Text.MANUAL_CANCEL_FAIL, show_alert=True)
@@ -535,9 +478,7 @@ async def confirm_manual_cancellation(
 
 # --- Управление медотводами ---
 @router.callback_query(F.data.startswith("admin_manage_waivers_"), RoleFilter("admin"))
-async def admin_manage_user_waivers_menu(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def admin_manage_user_waivers_menu(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
     user = await user_requests.get_user_by_id(session, user_id)
     if not user:
@@ -590,16 +531,12 @@ async def set_waiver_reason(
     admin_user = await user_requests.get_user_by_tg_id(session, message.from_user.id)
     user = await user_requests.get_user_by_id(session, user_id)
 
-    await admin_requests.create_manual_waiver(
-        session, user_id, end_date, reason, admin_user.id
-    )
+    await admin_requests.create_manual_waiver(session, user_id, end_date, reason, admin_user.id)
     await session.commit()
     await state.clear()
 
     await message.answer(
-        Text.MANUAL_WAIVER_SUCCESS.format(
-            name=user.full_name, date=end_date.strftime("%d.%m.%Y")
-        ),
+        Text.MANUAL_WAIVER_SUCCESS.format(name=user.full_name, date=end_date.strftime("%d.%m.%Y")),
         reply_markup=inline.get_back_to_admin_panel_keyboard(),
     )
     try:
@@ -615,9 +552,7 @@ async def set_waiver_reason(
 
 
 @router.callback_query(F.data.startswith("admin_del_waiver_"), RoleFilter("admin"))
-async def admin_delete_waiver(
-    callback: types.CallbackQuery, session: AsyncSession, bot: Bot
-):
+async def admin_delete_waiver(callback: types.CallbackQuery, session: AsyncSession, bot: Bot):
     try:
         _, _, _, waiver_id_str, user_id_str = callback.data.split("_")
         waiver_id, user_id = int(waiver_id_str), int(user_id_str)
@@ -636,9 +571,7 @@ async def admin_delete_waiver(
                     chat_id=user.telegram_id, text=Text.ADMIN_DELETE_WAIVER_NOTIFY
                 )
         except Exception as e:
-            logger.error(
-                f"Failed to notify user {user_id} about admin waiver deletion: {e}"
-            )
+            logger.error(f"Failed to notify user {user_id} about admin waiver deletion: {e}")
     else:
         await session.rollback()
         await callback.answer(Text.ADMIN_DELETE_WAIVER_FAIL, show_alert=True)
@@ -673,9 +606,7 @@ async def choose_field_to_edit(
         _prefix, _entity, user_id_str, field_to_edit = callback.data.split("_", 3)
         user_id = int(user_id_str)
     except ValueError:
-        logger.error(
-            f"Could not parse callback data in choose_field_to_edit: {callback.data}"
-        )
+        logger.error(f"Could not parse callback data in choose_field_to_edit: {callback.data}")
         await callback.answer("Ошибка. Попробуйте снова.", show_alert=True)
         return
 
@@ -698,9 +629,7 @@ async def choose_field_to_edit(
 
 
 @router.message(UserEditing.awaiting_new_value, F.text)
-async def process_new_value(
-    message: types.Message, state: FSMContext, session: AsyncSession
-):
+async def process_new_value(message: types.Message, state: FSMContext, session: AsyncSession):
     data = await state.get_data()
     user_id = data.get("user_id")
     field_to_edit = data.get("field_to_edit")
@@ -720,9 +649,7 @@ async def process_new_value(
         else:
             new_value = new_value_str
 
-        await admin_requests.update_user_field(
-            session, user_id, field_to_edit, new_value
-        )
+        await admin_requests.update_user_field(session, user_id, field_to_edit, new_value)
         await session.commit()
 
         await message.answer(
@@ -754,16 +681,12 @@ async def process_new_value(
 
 # НОВЫЙ ОБРАБОТЧИК: Для кнопок выбора пола
 @router.callback_query(UserEditing.awaiting_new_value, F.data.startswith("set_gender_"))
-async def set_user_gender(
-    callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
-):
+async def set_user_gender(callback: types.CallbackQuery, state: FSMContext, session: AsyncSession):
     try:
         _prefix, _entity, user_id_str, new_gender = callback.data.split("_")
         user_id = int(user_id_str)
     except ValueError:
-        logger.error(
-            f"Could not parse callback data in set_user_gender: {callback.data}"
-        )
+        logger.error(f"Could not parse callback data in set_user_gender: {callback.data}")
         await callback.answer("Ошибка. Попробуйте снова.", show_alert=True)
         return
 
@@ -775,12 +698,8 @@ async def set_user_gender(
         )
     except Exception as e:
         await session.rollback()
-        logger.error(
-            f"Failed to update user gender for user {user_id}: {e}", exc_info=True
-        )
-        await callback.answer(
-            f"❌ Произошла ошибка при обновлении: {e}", show_alert=True
-        )
+        logger.error(f"Failed to update user gender for user {user_id}: {e}", exc_info=True)
+        await callback.answer(f"❌ Произошла ошибка при обновлении: {e}", show_alert=True)
         return
     finally:
         await state.clear()
@@ -790,9 +709,7 @@ async def set_user_gender(
 
 
 # --- НОВЫЕ ОБРАБОТЧИКИ: Удаление пользователя ---
-@router.callback_query(
-    F.data.startswith("admin_delete_user_"), RoleFilter("main_admin")
-)
+@router.callback_query(F.data.startswith("admin_delete_user_"), RoleFilter("main_admin"))
 async def ask_for_user_deletion(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
     user = await user_requests.get_user_by_id(session, user_id)
@@ -811,9 +728,7 @@ async def ask_for_user_deletion(callback: types.CallbackQuery, session: AsyncSes
     await callback.answer()
 
 
-@router.callback_query(
-    F.data.startswith("admin_confirm_delete_user_"), RoleFilter("main_admin")
-)
+@router.callback_query(F.data.startswith("admin_confirm_delete_user_"), RoleFilter("main_admin"))
 async def confirm_user_deletion(callback: types.CallbackQuery, session: AsyncSession):
     user_id = int(callback.data.split("_")[-1])
 
@@ -851,18 +766,10 @@ async def add_user_start(callback: types.CallbackQuery, state: FSMContext):
 
 
 @router.message(AdminAddUser.awaiting_phone)
-async def add_user_phone(
-    message: types.Message, state: FSMContext, session: AsyncSession
-):
+async def add_user_phone(message: types.Message, state: FSMContext, session: AsyncSession):
     phone_number = message.text
-    if (
-        not phone_number.startswith("+")
-        or not phone_number[1:].isdigit()
-        or len(phone_number) < 11
-    ):
-        await message.answer(
-            "❌ Неверный формат номера. Введите в формате <code>+7...</code>"
-        )
+    if not phone_number.startswith("+") or not phone_number[1:].isdigit() or len(phone_number) < 11:
+        await message.answer("❌ Неверный формат номера. Введите в формате <code>+7...</code>")
         return
 
     existing_user = await user_requests.get_user_by_phone(session, phone_number)
@@ -912,13 +819,13 @@ async def add_user_category(callback: types.CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
-@router.callback_query(
-    AdminAddUser.awaiting_university, F.data.startswith("university_")
-)
+@router.callback_query(AdminAddUser.awaiting_university, F.data.startswith("university_"))
 async def add_user_university(callback: types.CallbackQuery, state: FSMContext):
     choice = callback.data.split("_", 1)[1]
     if choice == "mifi":
-        await state.update_data(university="НИЯУ МИФИ", faculty="Не указан") # Добавляем заглушку для факультета
+        await state.update_data(
+            university="НИЯУ МИФИ", faculty="Не указан"
+        )  # Добавляем заглушку для факультета
         # Было: переход к выбору факультета
         # await callback.message.edit_text(
         #     "<b>Шаг 5/8:</b> Выберите факультет.",
@@ -933,6 +840,7 @@ async def add_user_university(callback: types.CallbackQuery, state: FSMContext):
         await callback.message.edit_text("<b>Шаг 5/8:</b> Введите название ВУЗа.")
         await state.set_state(AdminAddUser.awaiting_custom_university_name)
     await callback.answer()
+
 
 @router.message(AdminAddUser.awaiting_custom_university_name)
 async def add_user_custom_university(message: types.Message, state: FSMContext):
@@ -949,9 +857,7 @@ async def add_user_faculty(callback: types.CallbackQuery, state: FSMContext):
         await state.set_state(AdminAddUser.awaiting_custom_faculty_name)
     else:
         await state.update_data(faculty=faculty)
-        await callback.message.edit_text(
-            "<b>Шаг 7/8:</b> Введите номер группы (или 'нет')."
-        )
+        await callback.message.edit_text("<b>Шаг 7/8:</b> Введите номер группы (или 'нет').")
         await state.set_state(AdminAddUser.awaiting_study_group)
     await callback.answer()
 
@@ -973,9 +879,7 @@ async def add_user_study_group(message: types.Message, state: FSMContext):
 
 
 @router.callback_query(AdminAddUser.awaiting_gender, F.data.startswith("gender_"))
-async def add_user_gender(
-    callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
-):
+async def add_user_gender(callback: types.CallbackQuery, state: FSMContext, session: AsyncSession):
     """Последний шаг - сохранение."""
     gender = callback.data.split("_", 1)[1]
     await state.update_data(

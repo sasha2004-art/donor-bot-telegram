@@ -1,18 +1,19 @@
 import re
-from aiogram import Router, F, types
-from aiogram.filters import CommandStart, Command, StateFilter
+
+from aiogram import F, Router, types
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import Command, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import any_state
 from aiogram.types import ReplyKeyboardRemove
 from sqlalchemy.ext.asyncio import AsyncSession
-from aiogram.exceptions import TelegramBadRequest
 
 from bot.db import user_requests
-from bot.states.states import Registration
-from bot.keyboards import reply, inline
-from bot.utils.text_messages import Text
-from bot.utils.graduation import calculate_graduation_year
 from bot.filters.role import RoleFilter
+from bot.keyboards import inline, reply
+from bot.states.states import Registration
+from bot.utils.graduation import calculate_graduation_year
+from bot.utils.text_messages import Text
 
 ROLE_MENU_MAP = {
     "student": inline.get_student_main_menu,
@@ -44,9 +45,7 @@ async def send_or_edit_main_menu(
         if isinstance(event, types.CallbackQuery):
             await event.answer(Text.ERROR_PROFILE_NOT_FOUND, show_alert=True)
         else:
-            await message_to_handle.answer(
-                Text.WELCOME, reply_markup=reply.get_contact_keyboard()
-            )
+            await message_to_handle.answer(Text.WELCOME, reply_markup=reply.get_contact_keyboard())
         return
 
     if user.is_blocked:
@@ -68,9 +67,7 @@ async def send_or_edit_main_menu(
     inline_kbd = menu_func(viewer_role=user.role)
 
     if isinstance(event, types.Message):
-        await message_to_handle.answer(
-            combined_text, reply_markup=inline_kbd, parse_mode="HTML"
-        )
+        await message_to_handle.answer(combined_text, reply_markup=inline_kbd, parse_mode="HTML")
     elif isinstance(event, types.CallbackQuery):
         try:
             await message_to_handle.edit_text(
@@ -94,16 +91,12 @@ async def cmd_start_or_home(message: types.Message, session: AsyncSession):
 
 
 @router.callback_query(F.data == "back_to_main_menu")
-async def handle_back_to_main_menu(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def handle_back_to_main_menu(callback: types.CallbackQuery, session: AsyncSession):
     await send_or_edit_main_menu(callback, session)
 
 
 @router.callback_query(F.data == "switch_to_donor_view")
-async def handle_switch_to_donor_view(
-    callback: types.CallbackQuery, session: AsyncSession
-):
+async def handle_switch_to_donor_view(callback: types.CallbackQuery, session: AsyncSession):
     await send_or_edit_main_menu(callback, session, force_role="student")
 
 
@@ -113,9 +106,7 @@ async def handle_switch_to_donor_view(
 
 
 @router.message(F.contact)
-async def handle_contact(
-    message: types.Message, session: AsyncSession, state: FSMContext
-):
+async def handle_contact(message: types.Message, session: AsyncSession, state: FSMContext):
     user = await user_requests.get_user_by_tg_id(session, message.from_user.id)
     if user:
         await send_or_edit_main_menu(
@@ -133,9 +124,7 @@ async def handle_contact(
     user_by_phone = await user_requests.get_user_by_phone(session, phone_number)
     if user_by_phone:
         if user_by_phone.is_blocked:
-            await message.answer(
-                Text.USER_BLOCKED_ON_AUTH, reply_markup=ReplyKeyboardRemove()
-            )
+            await message.answer(Text.USER_BLOCKED_ON_AUTH, reply_markup=ReplyKeyboardRemove())
             return
 
         await user_requests.update_user_credentials(
@@ -144,9 +133,7 @@ async def handle_contact(
         await session.commit()
 
         if not await user_requests.is_profile_complete(session, user_by_phone.id):
-            await message.answer(
-                "Ваш профиль был найден, но он не полон. Давайте его дозаполним."
-            )
+            await message.answer("Ваш профиль был найден, но он не полон. Давайте его дозаполним.")
             await state.update_data(
                 phone_number=user_by_phone.phone_number,
                 telegram_id=message.from_user.id,
@@ -166,17 +153,13 @@ async def handle_contact(
             telegram_id=message.from_user.id,
             telegram_username=message.from_user.username,
         )
-        await message.answer(
-            Text.START_REGISTRATION, reply_markup=ReplyKeyboardRemove()
-        )
+        await message.answer(Text.START_REGISTRATION, reply_markup=ReplyKeyboardRemove())
         await message.answer(Text.GET_FULL_NAME)
         await state.set_state(Registration.awaiting_full_name)
 
 
 @router.message(Registration.awaiting_full_name)
-async def process_full_name(
-    message: types.Message, state: FSMContext, session: AsyncSession
-):
+async def process_full_name(message: types.Message, state: FSMContext, session: AsyncSession):
     full_name = message.text.strip()
 
     # Закомментированный старый блок валидации
@@ -195,9 +178,7 @@ async def process_full_name(
     name_parts = full_name.split()
     # Python's `isalpha()` handles Unicode, so it works for Cyrillic.
     # It returns False for digits and most special characters.
-    has_invalid_chars = any(
-        not (c.isalpha() or c.isspace() or c == "-") for c in full_name
-    )
+    has_invalid_chars = any(not (c.isalpha() or c.isspace() or c == "-") for c in full_name)
 
     if len(name_parts) < 2 or has_invalid_chars:
         await message.answer(
@@ -219,13 +200,9 @@ async def process_full_name(
         await session.commit()
 
         if not await user_requests.is_profile_complete(session, user_by_fio.id):
-            await message.answer(
-                "Ваш профиль был найден, но он не полон. Давайте его дозаполним."
-            )
+            await message.answer("Ваш профиль был найден, но он не полон. Давайте его дозаполним.")
             await state.update_data(full_name=corrected_name)
-            await message.answer(
-                Text.GET_CATEGORY, reply_markup=inline.get_category_keyboard()
-            )
+            await message.answer(Text.GET_CATEGORY, reply_markup=inline.get_category_keyboard())
             await state.set_state(Registration.awaiting_category)
         else:
             await state.clear()
@@ -249,9 +226,7 @@ async def process_category(callback: types.CallbackQuery, state: FSMContext):
     await state.update_data(category=category)
 
     if category == "external":
-        await state.update_data(
-            university="Внешний донор", faculty="Не применимо", study_group="-"
-        )
+        await state.update_data(university="Внешний донор", faculty="Не применимо", study_group="-")
         await callback.message.edit_text(
             Text.GET_GENDER, reply_markup=inline.get_gender_inline_keyboard()
         )
@@ -262,9 +237,7 @@ async def process_category(callback: types.CallbackQuery, state: FSMContext):
         await callback.message.edit_text(Text.GET_GROUP)
         await state.set_state(Registration.awaiting_study_group)
     elif category == "employee":
-        await state.update_data(
-            university="НИЯУ МИФИ", faculty="Сотрудник", study_group="-"
-        )
+        await state.update_data(university="НИЯУ МИФИ", faculty="Сотрудник", study_group="-")
         await callback.message.edit_text(
             Text.GET_GENDER, reply_markup=inline.get_gender_inline_keyboard()
         )
@@ -326,9 +299,7 @@ async def process_study_group(message: types.Message, state: FSMContext):
         return
 
     await state.update_data(study_group=group_name.upper())
-    await message.answer(
-        Text.GET_GENDER, reply_markup=inline.get_gender_inline_keyboard()
-    )
+    await message.answer(Text.GET_GENDER, reply_markup=inline.get_gender_inline_keyboard())
     await state.set_state(Registration.awaiting_gender)
 
 
@@ -348,9 +319,7 @@ async def process_gender(callback: types.CallbackQuery, state: FSMContext):
 
 
 @router.callback_query(Registration.awaiting_consent, F.data == "consent_given")
-async def process_consent(
-    callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
-):
+async def process_consent(callback: types.CallbackQuery, state: FSMContext, session: AsyncSession):
     user_data = await state.get_data()
     telegram_id = user_data.get("telegram_id")
 
@@ -369,9 +338,7 @@ async def process_consent(
         user_to_greet = await user_requests.get_user_by_id(session, existing_user.id)
     else:
         user_data["consent_given"] = True
-        user_data["graduation_year"] = calculate_graduation_year(
-            user_data.get("study_group")
-        )
+        user_data["graduation_year"] = calculate_graduation_year(user_data.get("study_group"))
         user_to_greet = await user_requests.add_user(session, user_data)
 
     await session.commit()
@@ -381,9 +348,9 @@ async def process_consent(
 
     await callback.message.answer(
         text=f"{Text.REGISTRATION_COMPLETE.format(name=user_to_greet.full_name)}\n\n{Text.MAIN_MENU_PROMPT}",
-        reply_markup=ROLE_MENU_MAP.get(
-            user_to_greet.role, inline.get_student_main_menu
-        )(viewer_role=user_to_greet.role),
+        reply_markup=ROLE_MENU_MAP.get(user_to_greet.role, inline.get_student_main_menu)(
+            viewer_role=user_to_greet.role
+        ),
     )
 
     await callback.message.answer(

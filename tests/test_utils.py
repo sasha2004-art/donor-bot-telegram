@@ -1,14 +1,13 @@
-import pytest
 import datetime
 from unittest.mock import AsyncMock, Mock, patch
 
-import datetime
-from sqlalchemy import select
+import pytest
 from aiogram import Bot
+from sqlalchemy import select
 
+from bot.db.models import Event, EventRegistration, MedicalWaiver, User
 from bot.utils.qr_service import create_secure_payload, verify_secure_payload
 from bot.utils.scheduler import check_waiver_expirations
-from bot.db.models import User, Event, EventRegistration, MedicalWaiver
 
 
 # --- Тесты QR-кодов (без изменений) ---
@@ -36,16 +35,13 @@ def test_qr_verification_failure_with_bad_format():
 
 
 @pytest.mark.asyncio
-async def test_check_waiver_expirations(
-    mocker, session_pool
-):  # <-- Убираем фикстуру session
+async def test_check_waiver_expirations(mocker, session_pool):  # <-- Убираем фикстуру session
     """Тестирует отправку уведомлений об истечении медотводов."""
 
     fixed_today = datetime.date(2024, 5, 20)
 
     # Мокируем `datetime.date` как и раньше
     with patch("bot.utils.scheduler.datetime.date") as mock_date:
-
         mock_date.today.return_value = fixed_today
         yesterday_in_test = fixed_today - datetime.timedelta(days=1)
 
@@ -81,12 +77,12 @@ async def test_check_waiver_expirations(
                 created_by="system",
             )
             session.add_all([waiver_expired, waiver_active])
-            await session.commit()  # Здесь коммит необходим, чтобы данные сохранились для следующей сессии
+            await (
+                session.commit()
+            )  # Здесь коммит необходим, чтобы данные сохранились для следующей сессии
 
         # Настраиваем моки для вызова
-        mock_send_message = mocker.patch(
-            "aiogram.Bot.send_message", new_callable=AsyncMock
-        )
+        mock_send_message = mocker.patch("aiogram.Bot.send_message", new_callable=AsyncMock)
         mock_bot = Mock(spec=Bot)
         mock_bot.send_message = mock_send_message
 

@@ -1,40 +1,37 @@
 import asyncio
-import logging
-import uvicorn
-from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ValidationError
-import json
-import hmac
-import hashlib
-from urllib.parse import unquote, parse_qs
 import datetime
+import hashlib
+import hmac
+import json
+import logging
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+from urllib.parse import parse_qs
+
 import aiohttp
-import time
-
-
 import redis.asyncio as redis
+import uvicorn
 from aiogram import Bot, Dispatcher, types
-from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.client.default import DefaultBotProperties
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.fsm.storage.redis import RedisStorage
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
 
-from bot.middlewares.block import BlockUserMiddleware
-from bot.middlewares.db import DbSessionMiddleware
 from bot.config_reader import config
-from bot.db.engine import create_db_and_tables, async_session_maker
-from bot.db import admin_requests, user_requests, event_requests
-from bot.db.models import Survey, UserBlock, InfoText
-from bot.utils.scheduler import setup_scheduler
-from bot.handlers import common, student, volunteer, other
+from bot.db import admin_requests, event_requests, user_requests
+from bot.db.engine import async_session_maker, create_db_and_tables
+from bot.db.models import InfoText, Survey
+from bot.handlers import common, other, student, volunteer
 from bot.handlers.admin import admin_router
 from bot.handlers.student import feedback_router
+from bot.middlewares.block import BlockUserMiddleware
+from bot.middlewares.db import DbSessionMiddleware
+from bot.utils.scheduler import setup_scheduler
 from bot.utils.text_messages import Text
-
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(name)s - %(message)s"
@@ -103,9 +100,7 @@ def validate_telegram_data(auth_data: str) -> dict:
         data_check_string = "\n".join(
             f"{key}={value[0]}" for key, value in sorted(parsed_data.items())
         )
-        secret_key = hmac.new(
-            "WebAppData".encode(), bot_token.encode(), hashlib.sha256
-        ).digest()
+        secret_key = hmac.new("WebAppData".encode(), bot_token.encode(), hashlib.sha256).digest()
         calculated_hash = hmac.new(
             secret_key, data_check_string.encode(), hashlib.sha256
         ).hexdigest()
@@ -116,9 +111,7 @@ def validate_telegram_data(auth_data: str) -> dict:
             raise ValueError("User data not found")
         return json.loads(user_data_str)
     except Exception as e:
-        logger.error(
-            f"Telegram WebApp data validation failed: {e}. Raw auth_data: '{auth_data}'"
-        )
+        logger.error(f"Telegram WebApp data validation failed: {e}. Raw auth_data: '{auth_data}'")
         raise HTTPException(status_code=403, detail=str(e))
 
 
@@ -213,9 +206,7 @@ async def initial_admin_and_texts_setup():
         users_exist = await admin_requests.check_if_users_exist(session)
         if not users_exist:
             super_admin_id = config.super_admin_id
-            logger.warning(
-                f"Users table is empty. Creating main admin with ID: {super_admin_id}"
-            )
+            logger.warning(f"Users table is empty. Creating main admin with ID: {super_admin_id}")
             try:
                 await admin_requests.create_main_admin(
                     session=session,
@@ -224,9 +215,7 @@ async def initial_admin_and_texts_setup():
                     full_name="Главный Администратор",
                 )
                 await session.commit()
-                logger.info(
-                    f"Main admin user created successfully for TG ID {super_admin_id}."
-                )
+                logger.info(f"Main admin user created successfully for TG ID {super_admin_id}.")
             except Exception as e:
                 logger.error(f"Failed to create main admin: {e}", exc_info=True)
         else:
@@ -329,13 +318,9 @@ async def submit_survey_logic(
         raise HTTPException(status_code=404, detail="User not found in DB")
 
     status, days, reason = await process_survey_rules(answers, user.gender)
-    logger.info(
-        f"submit_survey_logic: Survey rules processed. Status: {status}, Reason: {reason}"
-    )
+    logger.info(f"submit_survey_logic: Survey rules processed. Status: {status}, Reason: {reason}")
 
-    logger.info(
-        f"submit_survey_logic: Found user '{user.full_name}' (ID: {user.id}) in DB."
-    )
+    logger.info(f"submit_survey_logic: Found user '{user.full_name}' (ID: {user.id}) in DB.")
     survey_record = Survey(
         user_id=user.id,
         passed=(status == "ok"),
@@ -349,7 +334,7 @@ async def submit_survey_logic(
     reply_markup = None
 
     if status == "ok":
-        logger.info(f"submit_survey_logic: Status is OK. Preparing 'success' message.")
+        logger.info("submit_survey_logic: Status is OK. Preparing 'success' message.")
         events = await event_requests.get_active_events_for_user(session, user.id)
         message_text = "✅ Спасибо за ответы! Противопоказаний не найдено.\n\n"
         if not events:
@@ -367,30 +352,20 @@ async def submit_survey_logic(
             reply_markup = builder.as_markup()
 
     elif status == "temp_waiver":
-        logger.info(
-            f"submit_survey_logic: Status is TEMP_WAIVER. Creating waiver for {days} days."
-        )
+        logger.info(f"submit_survey_logic: Status is TEMP_WAIVER. Creating waiver for {days} days.")
         end_date = datetime.date.today() + datetime.timedelta(days=days)
-        await admin_requests.create_manual_waiver(
-            session, user.id, end_date, reason, admin_id=0
-        )
+        await admin_requests.create_manual_waiver(session, user.id, end_date, reason, admin_id=0)
         message_text = f"Спасибо за честность. У вас выявлено противопоказание: <b>{reason}</b>\n\nМы автоматически установили вам медотвод до <b>{end_date.strftime('%d.%m.%Y')}</b>. Если вы считаете, что произошла ошибка, свяжитесь с организаторами."
 
     return chat_id_to_send, message_text, reply_markup
 
 
-from typing import AsyncGenerator
-
-
-# Создай эту функцию
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         yield session
 
 
-async def submit_survey_endpoint(
-    request: Request, session: AsyncSession = Depends(get_session)
-):
+async def submit_survey_endpoint(request: Request, session: AsyncSession = Depends(get_session)):
     """
     API эндпоинт, который вызывает логику и затем отправляет сообщение.
     """
@@ -407,9 +382,7 @@ async def submit_survey_endpoint(
     if chat_id and text:
         try:
             logger.info(f"Endpoint: Attempting to send message to chat_id: {chat_id}")
-            await bot.send_message(
-                chat_id, text, reply_markup=markup, parse_mode="HTML"
-            )
+            await bot.send_message(chat_id, text, reply_markup=markup, parse_mode="HTML")
             logger.info(f"Endpoint: Successfully sent message to chat_id: {chat_id}")
         except Exception as e:
             logger.error(
@@ -417,9 +390,7 @@ async def submit_survey_endpoint(
                 exc_info=True,
             )
     else:
-        logger.warning(
-            "Endpoint: No chat_id or text returned from logic, nothing to send."
-        )
+        logger.warning("Endpoint: No chat_id or text returned from logic, nothing to send.")
 
     return {"ok": True}
 
@@ -436,15 +407,17 @@ async def health_check():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting up...")
-    app.state.ngrok_url = await get_ngrok_url()
+    if config.ngrok_authtoken.get_secret_value():
+        app.state.ngrok_url = await get_ngrok_url()
+    else:
+        logger.warning("NGROK_AUTHTOKEN не задан — Web App (опросник) отключён.")
+        app.state.ngrok_url = None
 
     if app.state.ngrok_url:
         logger.info(f"Successfully fetched ngrok URL: {app.state.ngrok_url}")
         dp["ngrok_url"] = app.state.ngrok_url
     else:
-        logger.error(
-            "Could not get ngrok URL after several attempts. WebApp will not work."
-        )
+        logger.error("Could not get ngrok URL after several attempts. WebApp will not work.")
         dp["ngrok_url"] = None
 
     await create_db_and_tables()
@@ -464,4 +437,4 @@ app.add_api_route("/api/submit_survey", submit_survey_endpoint, methods=["POST"]
 
 if __name__ == "__main__":
     setup_aiogram_routers()
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)  # nosec B104 — запуск внутри контейнера

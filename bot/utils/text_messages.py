@@ -10,9 +10,7 @@ class Text:
         return html.escape(text)
 
     @staticmethod
-    def format_location_link(
-        text: str, latitude: float | None, longitude: float | None
-    ) -> str:
+    def format_location_link(text: str, latitude: float | None, longitude: float | None) -> str:
         # Экранируем видимую часть текста для HTML
         safe_visible_text = Text.escape_html(text)
 
@@ -40,7 +38,9 @@ class Text:
     GET_CUSTOM_FACULTY = "Введите название вашего факультета:"
     GET_GROUP = "🔢 Введите номер вашей учебной группы (например, Б20-505):"
     GET_GENDER = "🚻 Укажите ваш пол:"
-    REGISTRATION_COMPLETE = "🎉 Отлично! Регистрация завершена. Теперь вы можете пользоваться всеми возможностями бота."
+    REGISTRATION_COMPLETE = (
+        "🎉 Отлично! Регистрация завершена. Теперь вы можете пользоваться всеми возможностями бота."
+    )
     ERROR_WRONG_FORMAT = "❌ Неверный формат. Пожалуйста, попробуйте еще раз."
     INFO_PREPARE = (
         "<b>Как подготовиться к сдаче крови:</b>\n\n"
@@ -143,13 +143,13 @@ class Text:
     USER_BLOCKED_ON_AUTH = "❌ Ваш аккаунт заблокирован."
     ACTION_CANCELLED = "Действие отменено."
     ADMIN_SWITCH_TO_VOLUNTEER_VIEW = "⭐ <b>Вы переключились в режим волонтера</b>"
-    UNKNOWN_COMMAND = (
-        "Я не понимаю эту команду. Пожалуйста, используйте кнопки меню для навигации."
-    )
+    UNKNOWN_COMMAND = "Я не понимаю эту команду. Пожалуйста, используйте кнопки меню для навигации."
     ERROR_GENERIC_ALERT = "Произошла ошибка. Попробуйте снова."
     INFO_SECTION_NOT_FOUND = "Раздел не найден."
     GET_CATEGORY = "Укажите вашу категорию:"
-    FIO_VALIDATION_ERROR = "❌ ФИО не должно содержать цифр или спецсимволов. Пожалуйста, введите корректные данные."
+    FIO_VALIDATION_ERROR = (
+        "❌ ФИО не должно содержать цифр или спецсимволов. Пожалуйста, введите корректные данные."
+    )
     FACULTY_SELECTED = "Выбран факультет: {faculty}"
     GENDER_SELECTED = "Пол: {gender}"
     DATE_FORMAT_ERROR = "❌ Неверный формат даты. Введите <b>ДД.ММ.ГГГГ</b>."
@@ -157,7 +157,7 @@ class Text:
     PROFILE_LOAD_ERROR = "Не удалось загрузить профиль."
     NO_DONATION_HISTORY = "У вас еще нет записей о донациях."
     DONATION_HISTORY_HEADER = "🩸 <b>Ваша история донаций:</b>\n\n"
-    DONATION_HISTORY_ITEM = "▪️ {date}: {type}\n" #, <b>+{points} баллов</b>
+    DONATION_HISTORY_ITEM = "▪️ {date}: {type}\n"  # , <b>+{points} баллов</b>
     NO_ACTIVE_EVENTS = "Активных мероприятий для записи сейчас нет."
     CHOOSE_EVENT_TO_REGISTER = "Выберите мероприятие для записи:"
     ALREADY_REGISTERED_FOR_EVENT = (
@@ -177,7 +177,7 @@ class Text:
     REGISTRATION_CANCELLED_FAIL = (
         "Не удалось отменить регистрацию. Возможно, она уже была отменена."
     )
-    '''
+    """
     MERCH_NO_ITEMS = "В магазине пока нет товаров."
     MERCH_ITEM_CAPTION = (
         "🛍️ <b>{item_name}</b>\n\n"
@@ -200,50 +200,38 @@ class Text:
     MERCH_ORDER_ITEM = "▪️ <b>{item_name}</b> (от {date})\n   Статус: <b>{status}</b>\n"
     MERCH_STATUS_MAP = {"pending_pickup": "Ожидает выдачи", "completed": "Выдан"}
     MERCH_UPDATE_ERROR = "Не удалось обновить. Попробуйте войти в магазин заново."
-    '''
+    """
     WAIVERS_MENU_HEADER = "⚕️ <b>Управление медицинскими отводами</b>\n"
     NO_ACTIVE_WAIVERS = "\n✅ У вас нет активных отводов. Вы можете спасать жизни! 💪"
-    SYSTEM_WAIVERS_HEADER = (
-        "\n<b>Назначенные системой/администратором (нельзя отменить):</b>"
-    )
+    SYSTEM_WAIVERS_HEADER = "\n<b>Назначенные системой/администратором (нельзя отменить):</b>"
     USER_WAIVERS_HEADER = "\n<b>Установленные вами (можно отменить):</b>"
     WAIVER_ITEM_FORMAT = "▪️ До <b>{end_date}</b> по причине: «{reason}»"
     WAIVER_SET_PROMPT = (
         "Вы можете установить временный отвод от донорства (например, из-за ОРВИ или плохого самочувствия).\n\n"
         "Введите дату, до которой будет действовать отвод, в формате <b>ДД.ММ.ГГГГ</b>:"
     )
-    WAIVER_DATE_IN_PAST_ERROR = (
-        "❌ Дата окончания должна быть в будущем. Попробуйте снова."
+    WAIVER_DATE_IN_PAST_ERROR = "❌ Дата окончания должна быть в будущем. Попробуйте снова."
+    WAIVER_REASON_PROMPT = (
+        "Отлично. Теперь кратко укажите причину (например, 'Простуда', 'Плохое самочувствие'):"
     )
-    WAIVER_REASON_PROMPT = "Отлично. Теперь кратко укажите причину (например, 'Простуда', 'Плохое самочувствие'):"
     WAIVER_SET_SUCCESS = "✅ Ваш личный медотвод успешно установлен до {end_date}."
     WAIVER_CANCELLATION_PROMPT = "Выберите, какой из ваших отводов отменить:"
     WAIVER_NOTHING_TO_CANCEL = "У вас нет отводов, которые можно отменить."
     WAIVER_CANCEL_SUCCESS = "✅ Ваш медотвод успешно отменен."
     WAIVER_CANCEL_FAIL = "❌ Не удалось отменить отвод."
-    INFO_MENU_HEADER = (
-        "ℹ️ <b>Полезная информация</b>\n\nВыберите интересующий вас раздел:"
-    )
+    INFO_MENU_HEADER = "ℹ️ <b>Полезная информация</b>\n\nВыберите интересующий вас раздел:"
     QR_GENERATING = "Генерирую ваш QR-код..."
     QR_GENERAL_CAPTION = "Этот QR-код можно использовать для быстрой идентификации. Для подтверждения донации на мероприятии используйте QR-код из меню мероприятия."
-    QR_EVENT_CAPTION = (
-        "Покажите этот QR-код волонтёру после донации для подтверждения."
-    )
+    QR_EVENT_CAPTION = "Покажите этот QR-код волонтёру после донации для подтверждения."
     VOLUNTEER_MENU_HEADER = "⭐ <b>Меню волонтёра</b>"
     VOLUNTEER_SEND_QR_PROMPT = "Отправьте мне фотографию с QR-кодом донора."
-    QR_READ_ERROR = (
-        "❌ QR-код не распознан или имеет неверный формат. Попробуйте снова."
-    )
+    QR_READ_ERROR = "❌ QR-код не распознан или имеет неверный формат. Попробуйте снова."
     QR_INVALID_DATA_ERROR = "❌ QR-код содержит некорректные данные."
-    QR_DB_LOOKUP_ERROR = (
-        "❌ Ошибка: Пользователь или мероприятие из QR-кода не найдены в базе."
-    )
+    QR_DB_LOOKUP_ERROR = "❌ Ошибка: Пользователь или мероприятие из QR-кода не найдены в базе."
     QR_DONOR_NOT_REGISTERED_ERROR = (
         "❌ Ошибка: Донор <b>{donor_name}</b> не зарегистрирован на это мероприятие."
     )
-    QR_WRONG_DAY_ERROR = (
-        "❌ Ошибка: Этот QR-код для мероприятия, которое проходит не сегодня."
-    )
+    QR_WRONG_DAY_ERROR = "❌ Ошибка: Этот QR-код для мероприятия, которое проходит не сегодня."
     VOLUNTEER_CONFIRMATION_PROMPT = (
         "🔍 <b>Подтверждение донации</b>\n\n"
         "Вы собираетесь подтвердить донацию для:\n"
@@ -251,11 +239,11 @@ class Text:
         "🗓️ <b>Мероприятие:</b> {event_name}\n\n"
         "Все верно?"
     )
-    VOLUNTEER_CONFIRMATION_ERROR = (
-        "❌ Произошла ошибка. Пожалуйста, отсканируйте QR-код заново."
-    )
+    VOLUNTEER_CONFIRMATION_ERROR = "❌ Произошла ошибка. Пожалуйста, отсканируйте QR-код заново."
     DONATION_CONFIRMING = "⏳ Подтверждаю донацию..."
-    DONATION_CONFIRM_ERROR_NO_REG = "❌ Ошибка: не удалось найти донора или его регистрацию. Возможно, она была отменена."
+    DONATION_CONFIRM_ERROR_NO_REG = (
+        "❌ Ошибка: не удалось найти донора или его регистрацию. Возможно, она была отменена."
+    )
     DONATION_CONFIRM_SUCCESS = (
         "✅ Донация для <b>{donor_name}</b> на мероприятии «<b>{event_name}</b>» подтверждена.\n\n"
         "Готовы сканировать следующий QR-код."
@@ -291,9 +279,7 @@ class Text:
     )
     EVENT_CREATING_IN_PROGRESS = "Принято. Создаю мероприятие..."
     EVENT_CREATE_SUCCESS = "✅ Мероприятие успешно создано!"
-    MAILING_STARTED_NOTIFICATION = (
-        "⏳ Начинаю рассылку. Это может занять некоторое время..."
-    )
+    MAILING_STARTED_NOTIFICATION = "⏳ Начинаю рассылку. Это может занять некоторое время..."
     MAILING_FINISHED_NOTIFICATION = (
         "✅ Рассылка завершена.\n\nОтправлено: {success}\nОшибок: {fail}"
     )
@@ -316,9 +302,7 @@ class Text:
     )
     EVENT_TOGGLE_REG_OPEN = "Регистрация на мероприятие теперь открыта."
     EVENT_TOGGLE_REG_CLOSED = "Регистрация на мероприятие теперь закрыта."
-    EVENT_EDIT_PROMPT = (
-        "Вы редактируете: <b>{event_name}</b>\n\nКакое поле хотите изменить?"
-    )
+    EVENT_EDIT_PROMPT = "Вы редактируете: <b>{event_name}</b>\n\nКакое поле хотите изменить?"
     EVENT_EDIT_FIELD_PROMPTS = {
         "name": "Введите новое название:",
         "event_date": "Введите новую дату (ДД.ММ.ГГГГ):",
@@ -345,12 +329,8 @@ class Text:
         "<b>Шаг 2/3:</b> Теперь отправьте фото или видео, которое нужно прикрепить к рассылке. "
         "Если хотите отправить только текст, нажмите 'Пропустить'."
     )
-    MAILING_PHOTO_RECEIVED = (
-        "Фото получено.\n\n<b>Шаг 3/3:</b> Выберите аудиторию для рассылки:"
-    )
-    MAILING_VIDEO_RECEIVED = (
-        "Видео получено.\n\n<b>Шаг 3/3:</b> Выберите аудиторию для рассылки:"
-    )
+    MAILING_PHOTO_RECEIVED = "Фото получено.\n\n<b>Шаг 3/3:</b> Выберите аудиторию для рассылки:"
+    MAILING_VIDEO_RECEIVED = "Видео получено.\n\n<b>Шаг 3/3:</b> Выберите аудиторию для рассылки:"
     MAILING_STEP_3_AUDIENCE_PROMPT = "<b>Шаг 3/3:</b> Выберите аудиторию для рассылки:"
     MAILING_AUDIENCE_MAP = {
         "all": "Всем пользователям",
@@ -367,8 +347,10 @@ class Text:
     MAILING_PREVIEW_WITH_VIDEO = "📹 <b>Прикреплено видео</b>\n"
     MAILING_PREVIEW_TEXT_HEADER = "\n<b>✉️ Текст/подпись:</b>\n------------------------------------\n{text}\n------------------------------------"
     MAILING_EDIT_TEXT_PROMPT = "Введите новый текст сообщения для рассылки:"
-    MAILING_CONFIRMED_AND_RUNNING = "✅ Рассылка запущена в фоновом режиме. Вы можете продолжать пользоваться ботом."
-    '''
+    MAILING_CONFIRMED_AND_RUNNING = (
+        "✅ Рассылка запущена в фоновом режиме. Вы можете продолжать пользоваться ботом."
+    )
+    """
     ADMIN_MERCH_HEADER = "🛍️ <b>Управление магазином</b>"
     MERCH_CREATE_STEP_1_PHOTO = "Отправьте фотографию для нового товара."
     MERCH_PHOTO_RECEIVED = "Фото получено. Введите название товара:"
@@ -399,7 +381,7 @@ class Text:
     MERCH_DELETE_CONFIRMATION = "🗑️ <b>Подтверждение удаления</b>\n\nВы уверены, что хотите <b>безвозвратно</b> удалить «<b>{name}</b>»?"
     MERCH_DELETE_SUCCESS = "✅ Товар «<b>{name}</b>» был удален."
     MERCH_ITEM_ALREADY_DELETED = "Товар уже удален."
-    '''
+    """
     ADMIN_NO_PENDING_ORDERS = "Новых заказов нет."
     ADMIN_PENDING_ORDERS_HEADER = "📦 <b>Новые заказы на выдачу:</b>\n\n"
     ADMIN_ORDER_ITEM_TEXT = (
@@ -414,24 +396,18 @@ class Text:
         "   Заказал: {user_link}\n"
         "   Телефон: {phone}"
     )
-    ADMIN_COMPLETE_ORDER_ADMIN_ID_ERROR = (
-        "Ошибка: не удалось идентифицировать администратора."
-    )
+    ADMIN_COMPLETE_ORDER_ADMIN_ID_ERROR = "Ошибка: не удалось идентифицировать администратора."
     ADMIN_ORDER_NOT_FOUND_OR_PROCESSED = "Заказ не найден или уже обработан."
     ADMIN_ORDER_COMPLETED_SUCCESS = "✅ Заказ №{order_id} помечен как выданный."
     USER_ORDER_COMPLETED_NOTIFICATION = (
         "🎉 Ваш заказ «{item_name}» был выдан. Приятного пользования!"
     )
-    EXPORT_STARTED = (
-        "⏳ Начинаю сбор данных и создание архива... Это может занять некоторое время."
-    )
+    EXPORT_STARTED = "⏳ Начинаю сбор данных и создание архива... Это может занять некоторое время."
     EXPORT_SUCCESSFUL = "✅ Полный бэкап базы данных готов."
     EXPORT_FAILED = "❌ Произошла ошибка при создании бэкапа. Подробности в логах."
     ADMIN_USERS_HEADER = "👥 <b>Управление пользователями</b>"
     ADMIN_NO_USERS_IN_DB = "В базе данных пока нет пользователей."
-    USERS_LIST_HEADER = (
-        "📜 <b>Список пользователей (Страница {page}/{total_pages})</b>\n\n"
-    )
+    USERS_LIST_HEADER = "📜 <b>Список пользователей (Страница {page}/{total_pages})</b>\n\n"
     USER_SEARCH_PROMPT = "🔍 Введите запрос для поиска (ФИО, username, ID, телефон):"
     USER_SEARCH_NO_RESULTS = "🤷‍♂️ По вашему запросу никого не найдено."
     USER_SEARCH_RESULTS_HEADER = "🔍 <b>Результаты поиска по запросу «{query}»:</b>\n\n"
@@ -446,16 +422,14 @@ class Text:
         "  <b>Статус:</b> <b>{block_status}</b>"
     )
     USER_NOT_FOUND = "Пользователь не найден."
-    CHANGE_POINTS_PROMPT = (
-        "Введите сумму баллов для начисления (например, 50) или списания (-50):"
-    )
+    CHANGE_POINTS_PROMPT = "Введите сумму баллов для начисления (например, 50) или списания (-50):"
     CHANGE_POINTS_REASON_PROMPT = "Введите причину начисления/списания:"
-    CHANGE_POINTS_SUCCESS = (
-        "✅ Баланс пользователя {name} изменен. Новый баланс: {balance}"
-    )
+    CHANGE_POINTS_SUCCESS = "✅ Баланс пользователя {name} изменен. Новый баланс: {balance}"
     USER_POINTS_CHANGED_NOTIFICATION = "⚙️ Администратор изменил ваш баланс на {points} баллов.\n<b>Причина:</b> {reason}\n<b>Ваш новый баланс:</b> {balance}"
     USER_PROMOTED_VOLUNTEER = "✅ Пользователь {name} назначен волонтером."
-    USER_PROMOTED_VOLUNTEER_NOTIFY = "⭐ Поздравляем! Администратор назначил вас волонтером. Вам доступно меню волонтера."
+    USER_PROMOTED_VOLUNTEER_NOTIFY = (
+        "⭐ Поздравляем! Администратор назначил вас волонтером. Вам доступно меню волонтера."
+    )
     USER_DEMOTED_VOLUNTEER = "✅ Пользователь {name} снят с должности волонтера."
     USER_DEMOTED_VOLUNTEER_NOTIFY = (
         "⚙️ Ваша роль изменена на 'студент'. Меню волонтера больше недоступно."
@@ -473,19 +447,15 @@ class Text:
     USER_UNBLOCKED_NOTIFY = (
         "🎉 Ваш аккаунт был разблокирован. Теперь вы снова можете пользоваться ботом."
     )
-    MANAGE_USER_REGS_HEADER = (
-        "🎟️ Управление регистрациями для: <b>{name}</b>\n\nВыберите действие:"
-    )
-    MANUAL_REG_CHOOSE_EVENT = (
-        "Выберите мероприятие, на которое нужно записать пользователя:"
-    )
+    MANAGE_USER_REGS_HEADER = "🎟️ Управление регистрациями для: <b>{name}</b>\n\nВыберите действие:"
+    MANUAL_REG_CHOOSE_EVENT = "Выберите мероприятие, на которое нужно записать пользователя:"
     MANUAL_REG_NO_EVENTS = "Нет предстоящих мероприятий для записи."
-    MANUAL_REG_SUCCESS_NOTIFY = "⚙️ Администратор записал вас на мероприятие «<b>{event_name}</b>» на {datetime}."
+    MANUAL_REG_SUCCESS_NOTIFY = (
+        "⚙️ Администратор записал вас на мероприятие «<b>{event_name}</b>» на {datetime}."
+    )
     NOTIFY_USER_FAILED = "⚠️ Не удалось уведомить пользователя {name}."
     MANUAL_CANCEL_CHOOSE_REG = "Выберите регистрацию, которую нужно отменить:"
-    MANUAL_CANCEL_NO_REGS = (
-        "У этого пользователя нет активных регистраций на будущие мероприятия."
-    )
+    MANUAL_CANCEL_NO_REGS = "У этого пользователя нет активных регистраций на будущие мероприятия."
     MANUAL_CANCEL_SUCCESS = "Регистрация пользователя {name} на {event_name} отменена."
     MANUAL_CANCEL_SUCCESS_NOTIFY = (
         "⚙️ Администратор отменил вашу запись на мероприятие «<b>{event_name}</b>»."
@@ -493,9 +463,7 @@ class Text:
     MANUAL_CANCEL_FAIL = "Не удалось отменить регистрацию (возможно, уже отменена)."
     MANAGE_WAIVERS_HEADER = "⚕️ Управление медотводами пользователя <b>{name}</b>.\n\n"
     MANAGE_WAIVERS_NO_WAIVERS = "Активных медотводов нет. Вы можете установить новый."
-    MANAGE_WAIVERS_WITH_WAIVERS = (
-        "Нажмите на медотвод, чтобы удалить, или установите новый:"
-    )
+    MANAGE_WAIVERS_WITH_WAIVERS = "Нажмите на медотвод, чтобы удалить, или установите новый:"
     MANUAL_WAIVER_DATE_PROMPT = "Введите дату окончания медотвода в формате ДД.ММ.ГГГГ:"
     MANUAL_WAIVER_REASON_PROMPT = "Введите причину медотвода:"
     MANUAL_WAIVER_SUCCESS = "✅ Медотвод для {name} установлен до {date}."
@@ -505,9 +473,7 @@ class Text:
     ADMIN_DELETE_WAIVER_DATA_ERROR = "Ошибка в данных. Попробуйте снова."
     ADMIN_DELETE_WAIVER_SUCCESS = "✅ Медотвод успешно удален."
     ADMIN_DELETE_WAIVER_FAIL = "❌ Не удалось удалить медотвот."
-    ADMIN_DELETE_WAIVER_NOTIFY = (
-        "⚙️ Администратор отменил один из ваших медицинских отводов."
-    )
+    ADMIN_DELETE_WAIVER_NOTIFY = "⚙️ Администратор отменил один из ваших медицинских отводов."
     WAIVER_EXPIRED_NOTIFICATION = "🎉 Отличные новости! Срок вашего медицинского отвода истек. Вы снова можете спасать жизни, участвуя в донациях! 💪"
     REMINDER_WEEK = (
         "👋 <b>Напоминание о донации через неделю!</b> \n\n"
@@ -538,18 +504,20 @@ class Text:
         "Напоминаем, что вы записаны на мероприятие «<b>{event_name}</b>», которое начнется уже через 2 часа, в <b>{event_datetime}</b>.\n\n"
         "Ждем вас по адресу: {event_location}"
     )
-    POST_DONATION_FEEDBACK = "Привет! Как ты себя чувствуешь?\n\nОцени, пожалуйста, организацию мероприятия 1/5"
+    POST_DONATION_FEEDBACK = (
+        "Привет! Как ты себя чувствуешь?\n\nОцени, пожалуйста, организацию мероприятия 1/5"
+    )
     FEEDBACK_START = "👋 Привет! Спасибо за твою донацию вчера. Мы были бы очень признательны, если бы ты ответил(а) на несколько вопросов. Это поможет нам стать лучше!\n\nДля начала, как ты себя чувствуешь после донации? Оцени по шкале от 1 (очень плохо) до 5 (отлично)."
     FEEDBACK_WELL_BEING_BAD = "Нам жаль это слышать. Пожалуйста, напиши, что именно не так? (например, 'кружится голова', 'слабость'). Если тебе нужна помощь, обязательно свяжись с нами!"
     FEEDBACK_GET_ORGANIZATION_SCORE = "Понятно, спасибо! Теперь оцени, пожалуйста, организацию самого мероприятия по шкале от 1 (очень плохо) до 10 (отлично)."
-    FEEDBACK_GET_WHAT_LIKED = (
-        "Отлично! Расскажи, пожалуйста, что тебе понравилось больше всего?"
+    FEEDBACK_GET_WHAT_LIKED = "Отлично! Расскажи, пожалуйста, что тебе понравилось больше всего?"
+    FEEDBACK_GET_WHAT_DISLIKED = "Спасибо! А что можно было бы улучшить? Что не понравилось?"
+    FEEDBACK_GET_OTHER_SUGGESTIONS = (
+        "Принято. И последний вопрос: есть ли у тебя какие-либо другие идеи или предложения?"
     )
-    FEEDBACK_GET_WHAT_DISLIKED = (
-        "Спасибо! А что можно было бы улучшить? Что не понравилось?"
+    FEEDBACK_FINISH = (
+        "🎉 Опрос завершён! Огромное спасибо за твою обратную связь. Она очень важна для нас!"
     )
-    FEEDBACK_GET_OTHER_SUGGESTIONS = "Принято. И последний вопрос: есть ли у тебя какие-либо другие идеи или предложения?"
-    FEEDBACK_FINISH = "🎉 Опрос завершён! Огромное спасибо за твою обратную связь. Она очень важна для нас!"
     FEEDBACK_ADMIN_HEADER = "📊 <b>Отзывы по мероприятию «{event_name}»</b>\n\n"
     FEEDBACK_ADMIN_NO_FEEDBACK = "По этому мероприятию пока нет отзывов."
     FEEDBACK_ADMIN_ITEM = (

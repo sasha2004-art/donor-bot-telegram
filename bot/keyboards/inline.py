@@ -1,19 +1,17 @@
 # ФАЙЛ: bot/keyboards/inline.py
 
 from aiogram import types
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+
 from bot.db.models import InfoText
-from aiogram.fsm.context import FSMContext
 
 # --- КЛАВИАТУРЫ (без изменений до get_user_management_keyboard) ---
 
 
 def get_back_to_main_menu_keyboard():
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu"))
     return builder.as_markup()
 
 
@@ -21,43 +19,29 @@ def get_category_keyboard():
     """Клавиатура для выбора категории пользователя."""
     builder = InlineKeyboardBuilder()
     builder.row(InlineKeyboardButton(text="Студент", callback_data="category_student"))
-    builder.row(
-        InlineKeyboardButton(text="Сотрудник", callback_data="category_employee")
-    )
-    builder.row(
-        InlineKeyboardButton(text="Внешний донор", callback_data="category_external")
-    )
+    builder.row(InlineKeyboardButton(text="Сотрудник", callback_data="category_employee"))
+    builder.row(InlineKeyboardButton(text="Внешний донор", callback_data="category_external"))
     return builder.as_markup()
 
 
 def get_consent_keyboard():
     """Клавиатура для подтверждения согласия на обработку ПДн."""
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(text="✅ Принимаю условия", callback_data="consent_given")
-    )
+    builder.row(InlineKeyboardButton(text="✅ Принимаю условия", callback_data="consent_given"))
     return builder.as_markup()
 
 
 def get_student_main_menu(viewer_role: str = "student"):
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="📅 Записаться на донацию", callback_data="register_donation"
-        )
+        InlineKeyboardButton(text="📅 Записаться на донацию", callback_data="register_donation")
     )
     builder.row(InlineKeyboardButton(text="👤 Мой профиль", callback_data="my_profile"))
     # builder.row(InlineKeyboardButton(text="🎁 Магазин мерча", callback_data="merch_store"))
+    builder.row(InlineKeyboardButton(text="ℹ️ Полезная информация", callback_data="info"))
+    builder.row(InlineKeyboardButton(text="⚕️ Мои медотводы", callback_data="my_waivers"))
     builder.row(
-        InlineKeyboardButton(text="ℹ️ Полезная информация", callback_data="info")
-    )
-    builder.row(
-        InlineKeyboardButton(text="⚕️ Мои медотводы", callback_data="my_waivers")
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="❓ Задать вопрос организаторам", callback_data="ask_question"
-        )
+        InlineKeyboardButton(text="❓ Задать вопрос организаторам", callback_data="ask_question")
     )
 
     if viewer_role == "volunteer":
@@ -74,9 +58,7 @@ def get_student_main_menu(viewer_role: str = "student"):
             )
         )
         builder.row(
-            InlineKeyboardButton(
-                text="⚙️ Вернуться в админ-панель", callback_data="admin_panel"
-            )
+            InlineKeyboardButton(text="⚙️ Вернуться в админ-панель", callback_data="admin_panel")
         )
 
     return builder.as_markup()
@@ -84,33 +66,23 @@ def get_student_main_menu(viewer_role: str = "student"):
 
 def get_volunteer_main_menu(viewer_role: str = "volunteer"):
     builder = InlineKeyboardBuilder()
+    builder.row(InlineKeyboardButton(text="⭐ Меню волонтёра", callback_data="volunteer_panel"))
     builder.row(
-        InlineKeyboardButton(text="⭐ Меню волонтёра", callback_data="volunteer_panel")
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="👤 Перейти в режим донора", callback_data="switch_to_donor_view"
-        )
+        InlineKeyboardButton(text="👤 Перейти в режим донора", callback_data="switch_to_donor_view")
     )
     return builder.as_markup()
 
 
 def get_admin_main_menu(viewer_role: str = "admin"):
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(
-            text="⚙️ Панель администратора", callback_data="admin_panel"
-        )
-    )
+    builder.row(InlineKeyboardButton(text="⚙️ Панель администратора", callback_data="admin_panel"))
     return builder.as_markup()
 
 
 def get_main_admin_main_menu(viewer_role: str = "main_admin"):
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="⚙️ Открыть панель администратора", callback_data="admin_panel"
-        )
+        InlineKeyboardButton(text="⚙️ Открыть панель администратора", callback_data="admin_panel")
     )
     return builder.as_markup()
 
@@ -141,57 +113,35 @@ def get_gender_inline_keyboard():
 
 def get_profile_menu_keyboard():
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(text="📊 Мои данные", callback_data="profile_data")
-    )
-    builder.row(
-        InlineKeyboardButton(text="🩸 История донаций", callback_data="profile_history")
-    )
-    builder.row(
-        InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu")
-    )
+    builder.row(InlineKeyboardButton(text="📊 Мои данные", callback_data="profile_data"))
+    builder.row(InlineKeyboardButton(text="🩸 История донаций", callback_data="profile_history"))
+    builder.row(InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu"))
     return builder.as_markup()
 
 
 def get_back_to_profile_menu_keyboard():
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(text="↩️ Назад в профиль", callback_data="my_profile")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ Назад в профиль", callback_data="my_profile"))
     return builder.as_markup()
 
 
 def get_info_menu_keyboard():
     builder = InlineKeyboardBuilder()
+    builder.row(InlineKeyboardButton(text="Как подготовиться?", callback_data="info_prepare"))
     builder.row(
-        InlineKeyboardButton(text="Как подготовиться?", callback_data="info_prepare")
+        InlineKeyboardButton(text="Противопоказания", callback_data="info_contraindications")
+    )
+    builder.row(InlineKeyboardButton(text="Что делать после?", callback_data="info_after"))
+    builder.row(
+        InlineKeyboardButton(text="🩸 О донорстве костного мозга (ДКМ)", callback_data="info_dkm")
     )
     builder.row(
-        InlineKeyboardButton(
-            text="Противопоказания", callback_data="info_contraindications"
-        )
+        InlineKeyboardButton(text="🏥 О донациях в МИФИ", callback_data="info_mifi_process")
     )
     builder.row(
-        InlineKeyboardButton(text="Что делать после?", callback_data="info_after")
+        InlineKeyboardButton(text="Связаться с организаторами", callback_data="info_contacts")
     )
-    builder.row(
-        InlineKeyboardButton(
-            text="🩸 О донорстве костного мозга (ДКМ)", callback_data="info_dkm"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="🏥 О донациях в МИФИ", callback_data="info_mifi_process"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="Связаться с организаторами", callback_data="info_contacts"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu"))
     return builder.as_markup()
 
 
@@ -201,7 +151,7 @@ def get_back_to_info_menu_keyboard():
     return builder.as_markup()
 
 
-'''
+"""
 def get_merch_store_keyboard(item: MerchItem, page: int, total_pages: int):
     builder = InlineKeyboardBuilder()
     builder.row(InlineKeyboardButton(text=f'Купить за {item.price}Б', callback_data=f"buy_merch_{item.id}"))
@@ -215,9 +165,9 @@ def get_merch_store_keyboard(item: MerchItem, page: int, total_pages: int):
     builder.row(InlineKeyboardButton(text="🛍️ Мои заказы", callback_data="my_orders"))
     builder.row(InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu"))
     return builder.as_markup()
-'''
+"""
 
-'''
+"""
 def get_purchase_confirmation_keyboard(item_id: int):
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -235,14 +185,13 @@ def get_back_to_merch_keyboard():
         InlineKeyboardButton(text="↩️ Назад в магазин", callback_data="merch_store")
     )
     return builder.as_markup()
-'''
+"""
+
 
 def get_admin_panel_keyboard(viewer_role: str):
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="🗓️ Упр. мероприятиями", callback_data="admin_manage_events"
-        )
+        InlineKeyboardButton(text="🗓️ Упр. мероприятиями", callback_data="admin_manage_events")
     )
     builder.row(
         types.InlineKeyboardButton(
@@ -250,39 +199,23 @@ def get_admin_panel_keyboard(viewer_role: str):
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="👥 Упр. пользователями", callback_data="admin_manage_users"
-        )
+        InlineKeyboardButton(text="👥 Упр. пользователями", callback_data="admin_manage_users")
     )
     # builder.row(InlineKeyboardButton(text="🛍️ Упр. магазином", callback_data="admin_manage_merch"))
     # builder.row(InlineKeyboardButton(text="📦 Обработка заказов", callback_data="admin_process_orders"))
     builder.row(InlineKeyboardButton(text="📣 Рассылки", callback_data="admin_mailing"))
-    builder.row(
-        InlineKeyboardButton(text="📊 Аналитика", callback_data="admin_analytics")
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="📝 Ред. инфо-разделы", callback_data="admin_edit_info"
-        )
-    )
+    builder.row(InlineKeyboardButton(text="📊 Аналитика", callback_data="admin_analytics"))
+    builder.row(InlineKeyboardButton(text="📝 Ред. инфо-разделы", callback_data="admin_edit_info"))
     if viewer_role == "main_admin":
         builder.row(
-            types.InlineKeyboardButton(
-                text="💾 Экспорт данных", callback_data="ma_export_data"
-            ),
-            types.InlineKeyboardButton(
-                text="📥 Импорт данных", callback_data="ma_import_data"
-            ),
+            types.InlineKeyboardButton(text="💾 Экспорт данных", callback_data="ma_export_data"),
+            types.InlineKeyboardButton(text="📥 Импорт данных", callback_data="ma_import_data"),
         )
         builder.row(
-            types.InlineKeyboardButton(
-                text="📥 Импорт старой БД", callback_data="ma_import_old_db"
-            )
+            types.InlineKeyboardButton(text="📥 Импорт старой БД", callback_data="ma_import_old_db")
         )
     builder.row(
-        InlineKeyboardButton(
-            text="👤 Перейти в режим донора", callback_data="switch_to_donor_view"
-        )
+        InlineKeyboardButton(text="👤 Перейти в режим донора", callback_data="switch_to_donor_view")
     )
     return builder.as_markup()
 
@@ -303,54 +236,32 @@ def get_info_sections_for_editing_keyboard(sections: list[InfoText]):
 def get_analytics_main_menu_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="📈 Общая статистика (KPI)", callback_data="analytics_kpi"
-        )
+        InlineKeyboardButton(text="📈 Общая статистика (KPI)", callback_data="analytics_kpi")
     )
     builder.row(
-        InlineKeyboardButton(
-            text="📅 Анализ мероприятий", callback_data="analytics_events_select"
-        )
+        InlineKeyboardButton(text="📅 Анализ мероприятий", callback_data="analytics_events_select")
     )
-    builder.row(
-        InlineKeyboardButton(text="📄 Отчеты", callback_data="analytics_reports")
-    )
+    builder.row(InlineKeyboardButton(text="📄 Отчеты", callback_data="analytics_reports"))
     # Можно добавить еще кнопки для других разделов
-    builder.row(
-        InlineKeyboardButton(text="↩️ В админ-панель", callback_data="admin_panel")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ В админ-панель", callback_data="admin_panel"))
     return builder.as_markup()
 
 
 def get_reports_menu_keyboard():
     builder = InlineKeyboardBuilder()
     # I. Отчеты по активности и лояльности доноров
-    builder.row(
-        InlineKeyboardButton(
-            text="Доноры-однодневки", callback_data="report_churn_donors"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="Угасающие доноры", callback_data="report_lapsed_donors"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(text="Топ-20 доноров", callback_data="report_top_donors")
-    )
+    builder.row(InlineKeyboardButton(text="Доноры-однодневки", callback_data="report_churn_donors"))
+    builder.row(InlineKeyboardButton(text="Угасающие доноры", callback_data="report_lapsed_donors"))
+    builder.row(InlineKeyboardButton(text="Топ-20 доноров", callback_data="report_top_donors"))
     # builder.row(InlineKeyboardButton(text="Доноры редкой крови", callback_data="report_rare_blood_donors"))
     # II. Отчеты по сегментации и демографии
     # builder.row(InlineKeyboardButton(text="Самые активные факультеты", callback_data="report_top_faculties"))
     builder.row(
-        InlineKeyboardButton(
-            text="Кандидаты в регистр ДКМ", callback_data="report_dkm_candidates"
-        )
+        InlineKeyboardButton(text="Кандидаты в регистр ДКМ", callback_data="report_dkm_candidates")
     )
     # III. Отчеты по конверсии и эффективности
     builder.row(
-        InlineKeyboardButton(
-            text="Потеря после опросника", callback_data="report_survey_dropoff"
-        )
+        InlineKeyboardButton(text="Потеря после опросника", callback_data="report_survey_dropoff")
     )
 
     builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data="admin_analytics"))
@@ -373,9 +284,7 @@ def get_events_for_analysis_keyboard(events: list):
 def get_events_management_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="➕ Создать мероприятие", callback_data="admin_create_event"
-        )
+        InlineKeyboardButton(text="➕ Создать мероприятие", callback_data="admin_create_event")
     )
     builder.row(
         InlineKeyboardButton(
@@ -392,17 +301,11 @@ def get_single_event_management_keyboard(
 ):
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="✏️ Редактировать", callback_data=f"admin_edit_event_{event_id}"
-        )
+        InlineKeyboardButton(text="✏️ Редактировать", callback_data=f"admin_edit_event_{event_id}")
     )
-    reg_status_text = (
-        "🔒 Закрыть регистрацию" if registration_is_open else "🔓 Открыть регистрацию"
-    )
+    reg_status_text = "🔒 Закрыть регистрацию" if registration_is_open else "🔓 Открыть регистрацию"
     builder.row(
-        InlineKeyboardButton(
-            text=reg_status_text, callback_data=f"admin_toggle_reg_{event_id}"
-        )
+        InlineKeyboardButton(text=reg_status_text, callback_data=f"admin_toggle_reg_{event_id}")
     )
     builder.row(
         InlineKeyboardButton(
@@ -424,20 +327,14 @@ def get_single_event_management_keyboard(
             )
         )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ К списку мероприятий", callback_data="admin_view_events"
-        )
+        InlineKeyboardButton(text="↩️ К списку мероприятий", callback_data="admin_view_events")
     )
     return builder.as_markup()
 
 
 def get_back_to_admin_panel_keyboard():
     builder = InlineKeyboardBuilder()
-    builder.row(
-        InlineKeyboardButton(
-            text="↩️ В панель администратора", callback_data="admin_panel"
-        )
-    )
+    builder.row(InlineKeyboardButton(text="↩️ В панель администратора", callback_data="admin_panel"))
     return builder.as_markup()
 
 
@@ -523,9 +420,7 @@ def get_user_management_keyboard(
         )
 
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ Назад к управлению", callback_data="admin_manage_users"
-        )
+        InlineKeyboardButton(text="↩️ Назад к управлению", callback_data="admin_manage_users")
     )
     return builder.as_markup()
 
@@ -542,11 +437,7 @@ def get_user_editing_keyboard(user_id: int):
         "is_dkm_donor": "Донор ДКМ",
     }
     for field, name in fields.items():
-        builder.row(
-            InlineKeyboardButton(
-                text=name, callback_data=f"edit_user_{user_id}_{field}"
-            )
-        )
+        builder.row(InlineKeyboardButton(text=name, callback_data=f"edit_user_{user_id}_{field}"))
 
     builder.row(
         InlineKeyboardButton(
@@ -560,16 +451,10 @@ def get_user_editing_keyboard(user_id: int):
 def get_gender_selection_for_edit_keyboard(user_id: int):
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="Мужской", callback_data=f"set_gender_{user_id}_male"
-        ),
-        InlineKeyboardButton(
-            text="Женский", callback_data=f"set_gender_{user_id}_female"
-        ),
+        InlineKeyboardButton(text="Мужской", callback_data=f"set_gender_{user_id}_male"),
+        InlineKeyboardButton(text="Женский", callback_data=f"set_gender_{user_id}_female"),
     )
-    builder.row(
-        InlineKeyboardButton(text="↩️ Назад", callback_data=f"admin_edit_user_{user_id}")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data=f"admin_edit_user_{user_id}"))
     return builder.as_markup()
 
 
@@ -580,9 +465,7 @@ def get_user_deletion_confirmation_keyboard(user_id: int):
         InlineKeyboardButton(
             text="🗑️ Да, удалить", callback_data=f"admin_confirm_delete_user_{user_id}"
         ),
-        InlineKeyboardButton(
-            text="↩️ Нет, назад", callback_data=f"admin_show_user_{user_id}"
-        ),
+        InlineKeyboardButton(text="↩️ Нет, назад", callback_data=f"admin_show_user_{user_id}"),
     )
     return builder.as_markup()
 
@@ -604,15 +487,11 @@ def get_blood_centers_keyboard(blood_centers, edit_mode=False):
     builder = InlineKeyboardBuilder()
     for center in blood_centers:
         builder.row(
-            InlineKeyboardButton(
-                text=center.name, callback_data=f"select_blood_center_{center.id}"
-            )
+            InlineKeyboardButton(text=center.name, callback_data=f"select_blood_center_{center.id}")
         )
 
     callback_data = "add_new_blood_center_edit" if edit_mode else "add_new_blood_center"
-    builder.row(
-        InlineKeyboardButton(text="➕ Добавить новый", callback_data=callback_data)
-    )
+    builder.row(InlineKeyboardButton(text="➕ Добавить новый", callback_data=callback_data))
     return builder.as_markup()
 
 
@@ -627,42 +506,26 @@ def get_main_admin_panel_keyboard():
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="🚫 Управление блокировками", callback_data="ma_manage_blocks"
-        )
+        InlineKeyboardButton(text="🚫 Управление блокировками", callback_data="ma_manage_blocks")
     )
-    builder.row(
-        InlineKeyboardButton(text="💾 Экспорт данных", callback_data="ma_export_data")
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="↩️ В панель администратора", callback_data="admin_panel"
-        )
-    )
+    builder.row(InlineKeyboardButton(text="💾 Экспорт данных", callback_data="ma_export_data"))
+    builder.row(InlineKeyboardButton(text="↩️ В панель администратора", callback_data="admin_panel"))
     return builder.as_markup()
 
 
 def get_back_to_ma_panel_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ В панель гл. администратора", callback_data="main_admin_panel"
-        )
+        InlineKeyboardButton(text="↩️ В панель гл. администратора", callback_data="main_admin_panel")
     )
     return builder.as_markup()
 
 
 def get_admins_management_keyboard():
     builder = InlineKeyboardBuilder()
+    builder.row(InlineKeyboardButton(text="➕ Назначить администратора", callback_data="add_admin"))
     builder.row(
-        InlineKeyboardButton(
-            text="➕ Назначить администратора", callback_data="add_admin"
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="➖ Разжаловать администратора", callback_data="remove_admin"
-        )
+        InlineKeyboardButton(text="➖ Разжаловать администратора", callback_data="remove_admin")
     )
     builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data="main_admin_panel"))
     return builder.as_markup()
@@ -671,9 +534,7 @@ def get_admins_management_keyboard():
 def get_blocks_management_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="🔒 Заблокировать пользователя", callback_data="block_user_start"
-        )
+        InlineKeyboardButton(text="🔒 Заблокировать пользователя", callback_data="block_user_start")
     )
     builder.row(
         InlineKeyboardButton(
@@ -692,15 +553,13 @@ def get_export_keyboard():
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="Выгрузить донации (.csv)", callback_data="export_donations_csv"
-        )
+        InlineKeyboardButton(text="Выгрузить донации (.csv)", callback_data="export_donations_csv")
     )
     builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data="main_admin_panel"))
     return builder.as_markup()
 
 
-'''
+"""
 def get_merch_management_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -715,7 +574,8 @@ def get_merch_management_keyboard():
     )
     builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data="admin_panel"))
     return builder.as_markup()
-'''
+"""
+
 
 def get_event_cancellation_confirmation_keyboard(event_id: int):
     builder = InlineKeyboardBuilder()
@@ -723,9 +583,7 @@ def get_event_cancellation_confirmation_keyboard(event_id: int):
         InlineKeyboardButton(
             text="❌ Да, отменить", callback_data=f"admin_confirm_cancel_{event_id}"
         ),
-        InlineKeyboardButton(
-            text="↩️ Нет, назад", callback_data=f"admin_show_event_{event_id}"
-        ),
+        InlineKeyboardButton(text="↩️ Нет, назад", callback_data=f"admin_show_event_{event_id}"),
     )
     return builder.as_markup()
 
@@ -739,7 +597,8 @@ def get_back_to_events_menu_keyboard():
     )
     return builder.as_markup()
 
-'''
+
+"""
 def get_single_merch_management_keyboard(item_id: int, is_available: bool):
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -766,9 +625,9 @@ def get_single_merch_management_keyboard(item_id: int, is_available: bool):
         )
     )
     return builder.as_markup()
-'''
+"""
 
-'''
+"""
 def get_merch_deletion_confirmation_keyboard(item_id: int):
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -780,9 +639,9 @@ def get_merch_deletion_confirmation_keyboard(item_id: int):
         ),
     )
     return builder.as_markup()
-'''
+"""
 
-'''
+"""
 def get_back_to_merch_menu_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -791,7 +650,7 @@ def get_back_to_merch_menu_keyboard():
         )
     )
     return builder.as_markup()
-'''
+"""
 
 
 def get_already_registered_keyboard(event_id: int):
@@ -802,9 +661,7 @@ def get_already_registered_keyboard(event_id: int):
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ К списку мероприятий", callback_data="register_donation"
-        )
+        InlineKeyboardButton(text="↩️ К списку мероприятий", callback_data="register_donation")
     )
     return builder.as_markup()
 
@@ -812,13 +669,9 @@ def get_already_registered_keyboard(event_id: int):
 def get_event_creation_confirmation_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="✅ Создать и разослать", callback_data="confirm_create_event"
-        )
+        InlineKeyboardButton(text="✅ Создать и разослать", callback_data="confirm_create_event")
     )
-    builder.row(
-        InlineKeyboardButton(text="❌ Отмена", callback_data="admin_manage_events")
-    )
+    builder.row(InlineKeyboardButton(text="❌ Отмена", callback_data="admin_manage_events"))
     return builder.as_markup()
 
 
@@ -833,9 +686,7 @@ def get_mailing_audience_keyboard(current_filters: dict = None):
     builder = InlineKeyboardBuilder()
 
     builder.row(
-        InlineKeyboardButton(
-            text="📢 Всем пользователям", callback_data="mail_filter_role_all"
-        )
+        InlineKeyboardButton(text="📢 Всем пользователям", callback_data="mail_filter_role_all")
     )
     builder.row(
         InlineKeyboardButton(
@@ -873,16 +724,12 @@ def get_mailing_audience_keyboard(current_filters: dict = None):
             )
         )
 
-    builder.row(
-        InlineKeyboardButton(text="❌ Отмена рассылки", callback_data="admin_panel")
-    )
+    builder.row(InlineKeyboardButton(text="❌ Отмена рассылки", callback_data="admin_panel"))
 
     return builder.as_markup()
 
 
-def get_dynamic_mailing_filter_keyboard(
-    items: list[str], filter_key: str, back_callback: str
-):
+def get_dynamic_mailing_filter_keyboard(items: list[str], filter_key: str, back_callback: str):
     """
     Создает клавиатуру для выбора значения фильтра.
     :param items: Список значений для кнопок (напр., список ВУЗов).
@@ -892,9 +739,7 @@ def get_dynamic_mailing_filter_keyboard(
     builder = InlineKeyboardBuilder()
     for item in items:
         builder.row(
-            InlineKeyboardButton(
-                text=item, callback_data=f"mail_filter_{filter_key}_{item}"
-            )
+            InlineKeyboardButton(text=item, callback_data=f"mail_filter_{filter_key}_{item}")
         )
     builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data=back_callback))
     return builder.as_markup()
@@ -903,12 +748,8 @@ def get_dynamic_mailing_filter_keyboard(
 def get_mailing_confirmation_keyboard():
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(
-            text="🚀 Да, запустить рассылку", callback_data="confirm_mailing"
-        ),
-        InlineKeyboardButton(
-            text="✏️ Изменить текст", callback_data="edit_mailing_text"
-        ),
+        InlineKeyboardButton(text="🚀 Да, запустить рассылку", callback_data="confirm_mailing"),
+        InlineKeyboardButton(text="✏️ Изменить текст", callback_data="edit_mailing_text"),
         InlineKeyboardButton(text="❌ Отмена", callback_data="admin_panel"),
     )
     return builder.as_markup()
@@ -929,9 +770,7 @@ def get_user_management_main_keyboard():
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="🔍 Найти пользователя", callback_data="admin_search_user"
-        )
+        InlineKeyboardButton(text="🔍 Найти пользователя", callback_data="admin_search_user")
     )
     builder.row(
         InlineKeyboardButton(
@@ -939,9 +778,7 @@ def get_user_management_main_keyboard():
             callback_data="admin_add_user_start",
         )
     )
-    builder.row(
-        InlineKeyboardButton(text="↩️ Назад в админ-панель", callback_data="admin_panel")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ Назад в админ-панель", callback_data="admin_panel"))
     return builder.as_markup()
 
 
@@ -950,23 +787,15 @@ def get_users_list_pagination_keyboard(page: int, total_pages: int):
     nav_buttons = []
     if page > 1:
         nav_buttons.append(
-            InlineKeyboardButton(
-                text="◀️", callback_data=f"admin_users_list_page_{page - 1}"
-            )
+            InlineKeyboardButton(text="◀️", callback_data=f"admin_users_list_page_{page - 1}")
         )
-    nav_buttons.append(
-        InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data="ignore")
-    )
+    nav_buttons.append(InlineKeyboardButton(text=f"{page}/{total_pages}", callback_data="ignore"))
     if page < total_pages:
         nav_buttons.append(
-            InlineKeyboardButton(
-                text="▶️", callback_data=f"admin_users_list_page_{page + 1}"
-            )
+            InlineKeyboardButton(text="▶️", callback_data=f"admin_users_list_page_{page + 1}")
         )
     builder.row(*nav_buttons)
-    builder.row(
-        InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_users")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_users"))
     return builder.as_markup()
 
 
@@ -989,9 +818,7 @@ def get_successful_registration_keyboard(event_id: int):
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ К списку мероприятий", callback_data="register_donation"
-        )
+        InlineKeyboardButton(text="↩️ К списку мероприятий", callback_data="register_donation")
     )
     return builder.as_markup()
 
@@ -1016,9 +843,7 @@ def get_volunteer_panel_keyboard():
         )
     )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ Назад в меню донора", callback_data="switch_to_donor_view"
-        )
+        InlineKeyboardButton(text="↩️ Назад в меню донора", callback_data="switch_to_donor_view")
     )
     return builder.as_markup()
 
@@ -1057,9 +882,7 @@ def get_events_for_manual_registration_keyboard(user_id: int, events: list):
             )
         )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ Назад", callback_data=f"admin_manage_user_regs_{user_id}"
-        )
+        InlineKeyboardButton(text="↩️ Назад", callback_data=f"admin_manage_user_regs_{user_id}")
     )
     return builder.as_markup()
 
@@ -1075,9 +898,7 @@ def get_registrations_for_cancellation_keyboard(user_id: int, registrations: lis
             )
         )
     builder.row(
-        InlineKeyboardButton(
-            text="↩️ Назад", callback_data=f"admin_manage_user_regs_{user_id}"
-        )
+        InlineKeyboardButton(text="↩️ Назад", callback_data=f"admin_manage_user_regs_{user_id}")
     )
     return builder.as_markup()
 
@@ -1091,9 +912,7 @@ def get_my_waivers_keyboard(user_waivers_exist: bool):
     # builder.row(InlineKeyboardButton(text="➕ Установить временный отвод", callback_data="set_user_waiver"))
     # if user_waivers_exist:
     #     builder.row(InlineKeyboardButton(text="➖ Отменить свой отвод", callback_data="cancel_user_waiver"))
-    builder.row(
-        InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu")
-    )
+    builder.row(InlineKeyboardButton(text="↩️ В главное меню", callback_data="back_to_main_menu"))
     return builder.as_markup()
 
 
@@ -1121,9 +940,7 @@ def get_admin_waiver_management_keyboard(user_id: int, waivers: list):
         if str(waiver.created_by).isdigit():
             creator_icon = "👑"
 
-        reason_short = (
-            (waiver.reason[:20] + "...") if len(waiver.reason) > 20 else waiver.reason
-        )
+        reason_short = (waiver.reason[:20] + "...") if len(waiver.reason) > 20 else waiver.reason
 
         builder.row(
             InlineKeyboardButton(
@@ -1147,10 +964,7 @@ def get_admin_waiver_management_keyboard(user_id: int, waivers: list):
 
 def get_feedback_well_being_keyboard():
     builder = InlineKeyboardBuilder()
-    buttons = [
-        InlineKeyboardButton(text=str(i), callback_data=f"fb_wb_{i}")
-        for i in range(1, 6)
-    ]
+    buttons = [InlineKeyboardButton(text=str(i), callback_data=f"fb_wb_{i}") for i in range(1, 6)]
     builder.row(*buttons)
     return builder.as_markup()
 
@@ -1159,16 +973,10 @@ def get_feedback_organization_keyboard():
     builder = InlineKeyboardBuilder()
     # Две строки по 5 кнопок
     builder.row(
-        *[
-            InlineKeyboardButton(text=str(i), callback_data=f"fb_org_{i}")
-            for i in range(1, 6)
-        ]
+        *[InlineKeyboardButton(text=str(i), callback_data=f"fb_org_{i}") for i in range(1, 6)]
     )
     builder.row(
-        *[
-            InlineKeyboardButton(text=str(i), callback_data=f"fb_org_{i}")
-            for i in range(6, 11)
-        ]
+        *[InlineKeyboardButton(text=str(i), callback_data=f"fb_org_{i}") for i in range(6, 11)]
     )
     return builder.as_markup()
 
@@ -1189,9 +997,7 @@ def get_events_for_post_processing_keyboard(events: list):
                 callback_data=f"post_process_event_{event.id}",
             )
         )
-    builder.row(
-        types.InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_events")
-    )
+    builder.row(types.InlineKeyboardButton(text="↩️ Назад", callback_data="admin_manage_events"))
     return builder.as_markup()
 
 
@@ -1223,9 +1029,5 @@ def get_participant_marking_keyboard(
             callback_data=f"finish_marking_{event_id}",
         )
     )
-    builder.row(
-        types.InlineKeyboardButton(
-            text="❌ Отмена", callback_data="admin_manage_events"
-        )
-    )
+    builder.row(types.InlineKeyboardButton(text="❌ Отмена", callback_data="admin_manage_events"))
     return builder.as_markup()

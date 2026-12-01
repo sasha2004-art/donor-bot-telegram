@@ -1,12 +1,13 @@
 import logging
-from aiogram import Router, F, types
+
+from aiogram import F, Router, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db import info_requests
 from bot.filters.role import RoleFilter
-from bot.states.states import EditInfoSection
 from bot.keyboards import inline
+from bot.states.states import EditInfoSection
 
 router = Router(name="admin_info_management")
 logger = logging.getLogger(__name__)
@@ -19,9 +20,7 @@ async def start_info_editing(
     await state.clear()
     sections = await info_requests.get_all_info_sections(session)
     if not sections:
-        await callback.answer(
-            "Информационные разделы не найдены в базе данных.", show_alert=True
-        )
+        await callback.answer("Информационные разделы не найдены в базе данных.", show_alert=True)
         return
 
     await state.set_state(EditInfoSection.choosing_section)
@@ -32,9 +31,7 @@ async def start_info_editing(
     await callback.answer()
 
 
-@router.callback_query(
-    EditInfoSection.choosing_section, F.data.startswith("edit_info_")
-)
+@router.callback_query(EditInfoSection.choosing_section, F.data.startswith("edit_info_"))
 async def choose_section_to_edit(
     callback: types.CallbackQuery, state: FSMContext, session: AsyncSession
 ):
@@ -53,9 +50,7 @@ async def choose_section_to_edit(
 
 
 @router.message(EditInfoSection.awaiting_new_text)
-async def process_new_info_text(
-    message: types.Message, state: FSMContext, session: AsyncSession
-):
+async def process_new_info_text(message: types.Message, state: FSMContext, session: AsyncSession):
     data = await state.get_data()
     section_key = data.get("section_key")
 
